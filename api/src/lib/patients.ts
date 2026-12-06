@@ -42,7 +42,7 @@ export async function duplicateGroups() {
 }
 
 type P = Awaited<ReturnType<typeof db.patient.findMany>>[number];
-/** Regras pré-configuradas de unificação automática (edital – Configurações Gerais). */
+/** Regras pré-configuradas de unificação automática (configurações gerais). */
 export function autoUnifyDecision(a: P, b: P): { action: "MERGE" | "SKIP"; keep?: P; remove?: P; reason: string } {
   const a7 = a.cns?.startsWith("7"), b7 = b.cns?.startsWith("7");
   if (a.name === b.name && a.birthDate.getTime() === b.birthDate.getTime() && a7 && b7 && a.cpf && b.cpf && a.cpf !== b.cpf)

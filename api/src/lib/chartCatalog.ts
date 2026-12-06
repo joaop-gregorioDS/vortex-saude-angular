@@ -1,7 +1,7 @@
 import type { Spec, Measure, Source, ChartKind } from "./chartEngine";
 import { getSetting } from "./db";
 
-/** Catálogo declarativo dos gráficos do edital (Anexo I, Painéis/BI). Cada gráfico lista os requisitos que atende. */
+/** Catálogo declarativo dos gráficos (fonte, agrupamento e medidas). */
 
 const CNT: Measure = { name: "Quantidade", fn: "count" };
 const sum = (f: string, name: string): Measure => ({ name, fn: "sum", f });

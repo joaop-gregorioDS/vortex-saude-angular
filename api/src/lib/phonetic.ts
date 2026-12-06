@@ -1,4 +1,4 @@
-// Chave fonética simplificada para português (consistência de duplicidades – edital: "nomes fonetizados")
+// Chave fonética simplificada para português (consistência de duplicidades de cadastro)
 export function phoneticWord(w: string): string {
   let s = w.normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/[^A-Z]/g, "");
   if (!s) return "";

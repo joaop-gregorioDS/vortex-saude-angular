@@ -1,5 +1,5 @@
-// Vortex Saúde – protótipo PE 90064/2026 (Itapejara D'Oeste/PR)
-// SQLite em desenvolvimento. Em produção: trocar provider para "postgresql" (edital exige SGBD livre/PostgreSQL).
+// Vortex Saúde – esquema de dados (demonstração)
+// SQLite em desenvolvimento. Em produção: trocar provider para "postgresql" (recomendado: SGBD livre/PostgreSQL).
 generator client {
   provider = "prisma-client-js"
 }
