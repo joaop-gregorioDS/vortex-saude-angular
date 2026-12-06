@@ -1,0 +1,6 @@
+# Opção B (via Caddy): acrescente ao Caddyfile que já atende o túnel e recarregue (docker exec <caddy> caddy reload --config /etc/caddy/Caddyfile).
+# O cloudflared termina o HTTPS na borda da Cloudflare; por isso o bloco usa http://.
+http://labs-appsaude.vortexsoftware.tech {
+	encode gzip
+	reverse_proxy appsaude-web:80
+}

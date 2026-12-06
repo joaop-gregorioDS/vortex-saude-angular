@@ -12,8 +12,15 @@ import { regulacaoRoutes } from "./routes/regulacao";
 import { prontoRoutes, painelRoutes } from "./routes/pronto";
 import { z } from "zod";
 
-export function buildApp() {
+/** Métodos que não alteram dados. O login (POST) é permitido no modo somente leitura. */
+const SAFE = new Set(["GET", "HEAD", "OPTIONS"]);
+/** POSTs que só consultam (validações em tempo real dos formulários) e o login. */
+const READ_ONLY_POSTS = ["/api/auth/login", "/api/agenda/validate", "/api/pacientes/verificar"];
+
+export function buildApp(opts: { readOnly?: boolean } = {}) {
+  const readOnly = opts.readOnly ?? process.env.READ_ONLY === "true";
   const app = Fastify({ logger: false });
+  app.addHook("onRequest", async (req, reply) => { if (readOnly && !SAFE.has(req.method) && !READ_ONLY_POSTS.some((u) => req.url === u || req.url.startsWith(u + "?"))) return reply.code(403).send({ error: "Ambiente de demonstração somente leitura: alterações estão desativadas.", readOnly: true }); });
   const origins = (process.env.CORS_ORIGIN ?? "http://localhost:4200,http://127.0.0.1:4200").split(",").map((o) => o.trim()).filter(Boolean);
   app.register(cors, { origin: origins, methods: ["GET", "POST", "PUT", "PATCH", "DELETE"] });
   app.addHook("onSend", async (_req, reply) => { reply.header("X-Content-Type-Options", "nosniff"); reply.header("X-Frame-Options", "DENY"); reply.header("Referrer-Policy", "no-referrer"); reply.header("Cache-Control", "no-store"); });
@@ -22,7 +29,7 @@ export function buildApp() {
     const code = err.statusCode && err.statusCode < 500 ? err.statusCode : 500; if (code === 500) console.error(err);
     return reply.code(code).send({ error: code === 500 ? "Erro interno do servidor." : err.message });
   });
-  app.get("/api/health", async () => ({ ok: true, at: new Date().toISOString() }));
+  app.get("/api/health", async () => ({ ok: true, readOnly, at: new Date().toISOString() }));
   app.post("/api/auth/login", async (req, reply) => {
     const b = z.object({ username: z.string().min(1), password: z.string().min(1) }).parse(req.body); const r = await login(b.username, b.password);
     if (!r.ok) return reply.code(r.status).send({ error: r.error }); const modules = Object.entries(MODULE_ROLES).filter(([, roles]) => (roles as readonly string[]).includes(r.user.role)).map(([m]) => m); return { token: r.token, user: r.user, modules };

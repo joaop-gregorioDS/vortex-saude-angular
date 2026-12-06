@@ -55,11 +55,16 @@ cd web && npm install && npm start   # http://localhost:4200 (proxy /api → 333
 
 Usuários de demonstração (senha `Demo@2026`): `admin`, `gestor`, `recepcao`, `regulador`, `farmaceutico`, `medico`.
 
+## Publicação (Docker)
+
+`docker-compose.yml` sobe a API e o Angular (Nginx) com banco em volume, modo **somente leitura** opcional (`READ_ONLY=true`) e `JWT_SECRET` obrigatório. O guia para publicar atrás de Cloudflare Tunnel + Cloudflare Access está em [`deploy/DEPLOY.md`](deploy/DEPLOY.md).
+
 ## Testes
 
 ```bash
 cd api && npm test                    # 30+ grupos de regras de negócio e 7 de API HTTP
 cd web && npx ng test --watch=false   # unitários (Vitest): gráficos, sessão, interceptor, validadores de CPF/CNS e lógica do painel
+cd web && DEPLOY_URL=http://127.0.0.1:8099 npm run test:deploy   # contra os contêineres (docker compose up)
 cd web && npx playwright test         # ponta a ponta: login, pacientes, regulação, pronto atendimento com painel de TV, agendamento, medicamentos, dashboards
 ```
 

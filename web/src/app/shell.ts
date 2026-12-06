@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from './core/auth.service';
+import { ApiService } from './core/api.service';
 
 const NAV = [
   { module: 'inicio', label: 'Início', path: '/inicio', icon: '◧' },
@@ -36,11 +37,12 @@ const ROLE: Record<string, string> = { ADMIN: 'Administrador', GESTOR: 'Gestor',
       <nav aria-label="Módulos">@for (n of nav(); track n.path) { <a [routerLink]="n.path" routerLinkActive="active"><span aria-hidden="true">{{ n.icon }}</span> {{ n.label }}</a> }</nav>
       <div class="me"><b>{{ auth.user()?.name }}</b><span class="muted">{{ role() }}</span><button class="btn btn-soft btn-sm" (click)="auth.logout()">Sair</button></div>
     </aside>
-    <main><router-outlet /></main>
+    <main>@if (readOnly()) { <div class="alert alert-info no-print" role="status" data-testid="aviso-leitura" style="margin:16px clamp(16px, 3vw, 40px) 0"><b>Ambiente de demonstração somente leitura.</b> Você pode navegar e consultar todos os módulos; criar, alterar ou cancelar registros está desativado.</div> }<router-outlet /></main>
   `,
 })
-export class Shell {
-  auth = inject(AuthService);
+export class Shell implements OnInit {
+  auth = inject(AuthService); private api = inject(ApiService); readOnly = signal(false);
+  async ngOnInit() { try { this.readOnly.set((await this.api.health()).readOnly); } catch { /* sem aviso se a API não responder */ } }
   nav = computed(() => NAV.filter((n) => n.module === 'inicio' || this.auth.has(n.module)));
   role = computed(() => ROLE[this.auth.user()?.role ?? ''] ?? this.auth.user()?.role ?? '');
 }

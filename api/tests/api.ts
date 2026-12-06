@@ -8,6 +8,7 @@ export async function run() {
   const app = buildApp(); await app.ready();
   const call = async (method: "GET" | "POST" | "PUT" | "DELETE", url: string, token?: string, body?: unknown) => { const r = await app.inject({ method, url, headers: token ? { authorization: `Bearer ${token}` } : {}, payload: body as object | undefined }); let json: any = null; try { json = r.json(); } catch { /* sem corpo */ } return { status: r.statusCode, json }; };
   const login = async (u: string) => (await call("POST", "/api/auth/login", undefined, { username: u, password: "Demo@2026" })).json.token as string;
+  const roApp = buildApp({ readOnly: true }); await roApp.ready();
   const created = { encs: [] as string[], pats: [] as string[], entries: [] as string[], apps: [] as string[], groups: [] as string[], reasons: [] as string[], lots: [] as string[] };
   try {
     await evidence("api.auth", "Login com JWT, bloqueio por tentativas, sessão obrigatória e perfis por módulo", [], async () => {
@@ -109,10 +110,23 @@ export async function run() {
       const d = (await call("GET", `/api/pronto/${r.json.id}`, en)).json; assert.deepEqual([d.status, d.cid, d.vitals.fc], ["FINALIZADO", "I10", 102]); assert.ok(!(await call("GET", "/api/pronto/fila", en)).json.rows.some((x: any) => x.id === r.json.id), "finalizado sai da fila"); assert.equal((await call("GET", "/api/pronto/zzz", en)).status, 404);
       assert.equal((await call("GET", "/api/pronto/fila", await login("farmaceutico"))).status, 403);
     });
+
+    await evidence("api.somente-leitura", "Modo somente leitura (demonstração pública): consultas e login liberados, qualquer alteração recusada", [], async () => {
+      const ro = async (method: "GET" | "POST" | "PUT" | "DELETE", url: string, body?: unknown, token?: string) => { const r = await roApp.inject({ method, url, headers: token ? { authorization: `Bearer ${token}` } : {}, payload: body as object | undefined }); let json: any = null; try { json = r.json(); } catch { /* sem corpo */ } return { status: r.statusCode, json }; };
+      assert.equal((await ro("GET", "/api/health")).json.readOnly, true); assert.equal((await call("GET", "/api/health")).json.readOnly, false, "o ambiente normal continua gravando");
+      const lg = await ro("POST", "/api/auth/login", { username: "recepcao", password: "Demo@2026" }); assert.equal(lg.status, 200, "login liberado"); const t = lg.json.token as string;
+      assert.equal((await ro("GET", "/api/agenda/agendas", undefined, t)).status, 200); assert.ok((await ro("GET", "/api/pacientes", undefined, t)).json.total > 0); assert.equal((await ro("GET", "/api/painel/publico")).status, 200);
+      const ag = (await ro("GET", "/api/agenda/agendas", undefined, t)).json.find((a: any) => a.free > 2);
+      const livre = (await ro("GET", `/api/agenda/agendas/${ag.id}`, undefined, t)).json.slots.find((s: any) => s.state === "LIVRE").time; const pid = (await db.patient.findFirstOrThrow()).id;
+      assert.equal((await ro("POST", "/api/agenda/validate", { agendaId: ag.id, time: livre, patientId: pid }, t)).status, 200, "validação em tempo real segue funcionando"); assert.equal((await ro("POST", "/api/pacientes/verificar", { name: "Fulano de Tal", birthDate: "1990-01-01", motherName: "Mae Tal" }, t)).status, 200, "verificação de duplicidade segue funcionando");
+      const writes: ["POST" | "PUT" | "DELETE", string, unknown][] = [["POST", "/api/agenda/book", { agendaId: ag.id, time: "08:00", patientId: "x" }], ["POST", "/api/pacientes", { name: "Teste Leitura" }], ["PUT", "/api/pacientes/x", {}], ["POST", "/api/pronto/recepcao", { patientId: "x" }], ["POST", "/api/regulacao/inscricoes", {}], ["DELETE", "/api/agenda/rules/x", undefined]];
+      for (const [m, u, b] of writes) { const r = await ro(m, u, b, t); assert.equal(r.status, 403, `${m} ${u}`); assert.equal(r.json.readOnly, true); assert.match(r.json.error, /somente leitura/); }
+      const rc = await login("recepcao"); assert.equal((await call("POST", "/api/agenda/validate", rc, { agendaId: ag.id, time: "08:00", patientId: (await db.patient.findFirstOrThrow()).id })).status, 200, "o ambiente normal segue funcionando");
+    });
   } finally {
     await db.panelCall.deleteMany({ where: { patientInitials: "P. P. T." } }); await db.encounter.deleteMany({ where: { OR: [{ id: { in: created.encs } }, { patientId: { in: created.pats } }] } });
     await db.waitlistStage.deleteMany({ where: { entryId: { in: created.entries } } }); await db.waitlistEntry.deleteMany({ where: { OR: [{ id: { in: created.entries } }, { patientId: { in: created.pats } }] } });
     await db.appointmentEvent.deleteMany({ where: { appointmentId: { in: created.apps } } }); await db.appointment.deleteMany({ where: { id: { in: created.apps } } }); await db.userGroupMember.deleteMany({ where: { groupId: { in: created.groups } } }); await db.userGroup.deleteMany({ where: { id: { in: created.groups } } }); await db.visitReason.deleteMany({ where: { id: { in: created.reasons } } }); await db.appointment.deleteMany({ where: { patientId: { in: created.pats } } }); await db.patient.deleteMany({ where: { id: { in: created.pats } } });
-    await app.close();
+    await app.close(); await roApp.close();
   }
 }

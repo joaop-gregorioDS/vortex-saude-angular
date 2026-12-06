@@ -14,6 +14,7 @@ export class ApiService {
   private post = <T>(url: string, body: unknown = {}) => firstValueFrom(this.http.post<T>(`/api${url}`, body));
   private del = <T>(url: string) => firstValueFrom(this.http.delete<T>(`/api${url}`));
 
+  health = () => this.get<{ ok: boolean; readOnly: boolean }>('/health');
   ref = () => this.get<Ref>('/ref');
   patients = (q: string) => this.get<PatientHit[]>('/patients', { q });
 

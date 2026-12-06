@@ -6,7 +6,8 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "test:deploy": "playwright test -c playwright.deploy.config.ts"
   },
   "private": true,
   "packageManager": "npm@11.19.0",
