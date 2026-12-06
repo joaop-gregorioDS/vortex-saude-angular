@@ -63,6 +63,10 @@ cd web && npx ng test --watch=false   # unitários (Vitest): gráficos, sessão,
 cd web && npx playwright test         # ponta a ponta: login, pacientes, regulação, pronto atendimento com painel de TV, agendamento, medicamentos, dashboards
 ```
 
+## Licença
+
+MIT — veja [LICENSE](LICENSE).
+
 ## Observações
 
 - Projeto de portfólio: **não é um produto homologado** nem está em uso por qualquer órgão público.
