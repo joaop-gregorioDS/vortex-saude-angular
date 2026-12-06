@@ -14,7 +14,9 @@ import { z } from "zod";
 
 export function buildApp() {
   const app = Fastify({ logger: false });
-  app.register(cors, { origin: ["http://localhost:4200", "http://127.0.0.1:4200"], methods: ["GET", "POST", "PUT", "PATCH", "DELETE"] });
+  const origins = (process.env.CORS_ORIGIN ?? "http://localhost:4200,http://127.0.0.1:4200").split(",").map((o) => o.trim()).filter(Boolean);
+  app.register(cors, { origin: origins, methods: ["GET", "POST", "PUT", "PATCH", "DELETE"] });
+  app.addHook("onSend", async (_req, reply) => { reply.header("X-Content-Type-Options", "nosniff"); reply.header("X-Frame-Options", "DENY"); reply.header("Referrer-Policy", "no-referrer"); reply.header("Cache-Control", "no-store"); });
   app.setErrorHandler((err: Error & { statusCode?: number }, _req, reply) => {
     if (err instanceof ZodError) return reply.code(400).send({ error: err.issues.map((i) => `${i.path.join(".") || "corpo"}: ${i.message}`).join("; ") });
     const code = err.statusCode && err.statusCode < 500 ? err.statusCode : 500; if (code === 500) console.error(err);

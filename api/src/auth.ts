@@ -4,6 +4,7 @@ import { SignJWT, jwtVerify } from "jose";
 import { db } from "./lib/db";
 import { audit } from "./lib/audit";
 
+if (process.env.NODE_ENV === "production" && !process.env.JWT_SECRET) throw new Error("Defina JWT_SECRET para executar em produção.");
 const key = new TextEncoder().encode(process.env.JWT_SECRET ?? "dev-only-secret");
 export type AuthUser = { id: string; name: string; role: string; unitId: string | null };
 declare module "fastify" { interface FastifyRequest { user: AuthUser } }
