@@ -1,0 +1,11 @@
+node_modules
+dist
+.angular
+*.db
+*.db-journal
+.env
+.env.local
+test-results
+playwright-report
+*.log
+coverage

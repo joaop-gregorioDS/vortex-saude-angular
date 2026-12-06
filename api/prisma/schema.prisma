@@ -1,0 +1,2572 @@
+// Vortex Saúde – protótipo PE 90064/2026 (Itapejara D'Oeste/PR)
+// SQLite em desenvolvimento. Em produção: trocar provider para "postgresql" (edital exige SGBD livre/PostgreSQL).
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Unit {
+  id    String @id @default(cuid())
+  name  String
+  cnes  String?
+  type  String // UBS, FARMACIA, VIGILANCIA, PA, ADMIN, ALMOXARIFADO...
+  population Int?
+  adminFeePct Float?
+  billsBpa Boolean @default(true)
+  controlsContracts Boolean @default(true)
+  spendControl Boolean @default(false)
+  defaulting Boolean @default(false)
+  users User[]
+  professionals Professional[]
+  lots  StockLot[]
+  priorityEnabled Boolean @default(true) // usa priorização de atendimentos neste local
+  region String? // regional de saúde
+}
+
+model User {
+  id               String    @id @default(cuid())
+  name             String
+  cpf              String    @unique
+  email            String    @unique
+  username         String    @unique
+  passwordHash     String
+  role             String // ADMIN, GESTOR, MEDICO, ENFERMEIRO, DENTISTA, RECEPCAO, FARMACEUTICO, REGULADOR, ACS, VIGILANCIA
+  unitId           String?
+  unit             Unit?     @relation(fields: [unitId], references: [id])
+  active           Boolean   @default(true)
+  failedAttempts   Int       @default(0)
+  lockedUntil      DateTime?
+  passwordChangedAt DateTime @default(now())
+  passwordExpiresDays Int    @default(90)
+  mustChange       Boolean   @default(false)
+  termAcceptedAt   DateTime?
+  allowedStart     String? // "07:00"
+  allowedEnd       String? // "19:00"
+  allowedDays      String? // "1,2,3,4,5"
+  biometricEnabled Boolean   @default(false)
+  notifyWaitlist   Boolean   @default(false)
+  screenAccess     String? // CSV de módulos liberados; null = por perfil
+  createdAt        DateTime  @default(now())
+  sessions         Session[]
+  professionalId   String? // vínculo com o cadastro de profissional (horários de acesso por unidade)
+  waitlistSpecialtyIds String? // CSV: especialidades cujas listas o operador enxerga (vazio = todas)
+  waitlistProcedureCodes String? // CSV: exames/procedimentos cujas listas o operador enxerga (vazio = todos)
+}
+
+model Session {
+  id           String   @id
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+  lastActivity DateTime @default(now())
+  ip           String?
+}
+
+model LoginLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  identifier String
+  ip         String?
+  success    Boolean
+  reason     String?
+  at         DateTime @default(now())
+}
+
+model AuditLog {
+  id       String   @id @default(cuid())
+  userId   String?
+  userName String?
+  entity   String
+  entityId String?
+  action   String // INSERT, UPDATE, DELETE
+  before   String?
+  after    String?
+  at       DateTime @default(now())
+}
+
+model Setting {
+  key   String @id
+  value String
+}
+
+model Patient {
+  id          String    @id @default(cuid())
+  name        String
+  nameKey     String // chave fonética
+  socialName  String?
+  useSocial   Boolean   @default(false)
+  birthDate   DateTime
+  sex         String
+  motherName  String
+  fatherName  String?
+  cpf         String?
+  rg          String?
+  cns         String?
+  race        String?
+  nationality String?   @default("Brasileira")
+  phone       String?
+  email       String?
+  cep         String?
+  street      String?
+  number      String?
+  district    String?
+  city        String?
+  uf          String?
+  area        String? // área/microárea ACS
+  photo       String?
+  active      Boolean   @default(true)
+  mergedIntoId String?
+  inactiveAt  DateTime?
+  inactiveReason String?
+  healthPlan  String?
+  workplace   String?
+  contacts    String?
+  observations String?
+  homeless    Boolean   @default(false)
+  motherId    String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  addressHistory AddressHistory[]
+  notes       PatientNote[]
+  appointments Appointment[]
+  waitlist    WaitlistEntry[]
+  encounters  Encounter[]
+  vaccines    VaccineApplication[]
+  attachments Attachment[]
+  dispensations StockMovement[]
+}
+
+model AddressHistory {
+  id        String   @id @default(cuid())
+  patientId String
+  patient   Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  snapshot  String
+  at        DateTime @default(now())
+}
+
+model PatientNote {
+  id        String   @id @default(cuid())
+  patientId String?
+  patient   Patient? @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  userId    String
+  userName  String
+  text      String
+  at        DateTime @default(now())
+}
+
+model PatientMerge {
+  id        String   @id @default(cuid())
+  keptId    String
+  removedId String
+  userName  String
+  snapshot  String
+  at        DateTime @default(now())
+}
+
+model Specialty {
+  id   String @id @default(cuid())
+  name String @unique
+  cbo  String?
+  minAge Int?
+  maxAge Int?
+  guidance String? // orientações da consulta
+  carenciaDays Int?  // prazo em que nova consulta conta como reconsulta
+  validityDays Int?  // validade da consulta/reconsulta
+  professionals Professional[]
+  agendas Agenda[]
+}
+
+model Professional {
+  id          String    @id @default(cuid())
+  name        String
+  cns         String?   @unique
+  cbo         String?
+  council     String? // CRM/COREN/CRO
+  specialtyId String?
+  specialty   Specialty? @relation(fields: [specialtyId], references: [id])
+  unitId      String?
+  unit        Unit?      @relation(fields: [unitId], references: [id])
+  active      Boolean    @default(true)
+  agendas     Agenda[]
+}
+
+model Procedure {
+  code  String @id // SIGTAP
+  name  String
+  value Float  @default(0)
+  kind  String @default("CONSULTA") // CONSULTA, EXAME, PROCEDIMENTO, ODONTO, VACINA
+  minAge Int?
+  maxAge Int?
+  sex   String? // M, F ou null
+  carenceDays Int @default(0)
+  minAgeMonths Int?
+  maxAgeMonths Int?
+  complexity  String?
+  qtyMax      Int?
+  competence  String?
+  guidance    String? // orientações de preparo / endereço alternativo
+}
+
+model Agenda {
+  id             String       @id @default(cuid())
+  professionalId String
+  professional   Professional @relation(fields: [professionalId], references: [id])
+  specialtyId    String
+  specialty      Specialty    @relation(fields: [specialtyId], references: [id])
+  unitId         String
+  date           DateTime
+  startTime      String
+  intervalMin    Int          @default(20)
+  slots          Int          @default(12)
+  reserved       Int          @default(0) // reserva técnica
+  slotType       String       @default("CONSULTA") // CONSULTA, RETORNO, GESTANTE, IDOSO, RESERVA_TECNICA, INTERNA
+  allowEncaixe   Boolean      @default(true)
+  encaixeLimited Boolean      @default(false)
+  encaixeLimit   Int          @default(0)
+  maxDaysAhead   Int? // prazo máximo para agendar a partir de hoje
+  minAge         Int?
+  maxAge         Int?
+  ignoreHoliday  Boolean      @default(false)
+  internalOnly   Boolean      @default(false) // vagas de uso interno do estabelecimento
+  restrictOrigin String? // CSV de unidades de origem autorizadas
+  restrictRoles  String? // CSV de perfis autorizados
+  room           String?
+  roomId         String?
+  obs            String? // impressa no comprovante
+  status         String       @default("ATIVA") // ATIVA, BLOQUEADA
+  appointments   Appointment[]
+  blocks         AgendaBlock[]
+  reserves       AgendaReserve[]
+}
+
+model Holiday {
+  id          String  @id @default(cuid())
+  month       Int
+  day         Int
+  description String
+  scope       String  @default("AMBOS") // AGENDAMENTO, AUTORIZACAO, AMBOS
+  exceptUnits String? // CSV de unidades que atendem normalmente
+}
+
+model AgendaBlock {
+  id             String   @id @default(cuid())
+  agendaId       String?
+  agenda         Agenda?  @relation(fields: [agendaId], references: [id])
+  professionalId String?
+  unitId         String?
+  dateFrom       DateTime
+  dateTo         DateTime
+  timeFrom       String? // faixa de horário (parcial)
+  timeTo         String?
+  reason         String
+  createdBy      String?
+  createdAt      DateTime @default(now())
+}
+
+model ReserveReason {
+  id      String  @id @default(cuid())
+  name    String  @unique
+  color   String  @default("#E11D48")
+  active  Boolean @default(true)
+  reserves AgendaReserve[]
+}
+
+model AgendaReserve {
+  id       String        @id @default(cuid())
+  agendaId String
+  agenda   Agenda        @relation(fields: [agendaId], references: [id])
+  time     String
+  reasonId String
+  reason   ReserveReason @relation(fields: [reasonId], references: [id])
+  roles    String? // perfis que podem ocupar a vaga
+}
+
+model AppointmentEvent {
+  id            String   @id @default(cuid())
+  appointmentId String
+  kind          String // TRANSFERENCIA, SUBSTITUICAO, CANCELAMENTO, ENCAIXE_AUTORIZADO, ENCAIXE_NEGADO
+  detail        String
+  by            String?
+  at            DateTime @default(now())
+}
+
+model Recommendation {
+  id            String  @id @default(cuid())
+  kind          String  @default("CONSULTA") // CONSULTA, EXAME
+  unitId        String?
+  procedureCode String?
+  text          String
+}
+
+model Appointment {
+  id             String   @id @default(cuid())
+  agendaId       String?
+  agenda         Agenda?  @relation(fields: [agendaId], references: [id])
+  patientId      String
+  patient        Patient  @relation(fields: [patientId], references: [id])
+  unitId         String?
+  specialtyId    String?
+  procedureCode  String?
+  kind           String   @default("CONSULTA")
+  date           DateTime
+  time           String
+  status         String   @default("AGENDADO") // AGENDADO, CONFIRMADO, FALTOU, ATENDIDO, CANCELADO
+  priority       Int      @default(3) // 1 emergência … 4 eletivo
+  notes          String?
+  createdBy      String?
+  createdAt      DateTime @default(now())
+  isEncaixe      Boolean  @default(false)
+  encaixeAuth    String   @default("NAO_EXIGIDA") // NAO_EXIGIDA, PENDENTE, AUTORIZADO, NEGADO
+  substitutedPatientId String?
+  substitutedAt  DateTime?
+  cancelReason   String?
+  cancelledAt    DateTime?
+  groupId        String?
+  originUnitId   String?
+  span           Int      @default(1) // vagas consecutivas ocupadas pelo agendamento
+  sessionGroupId String? // sessões de procedimento/exame agendadas juntas
+  sessionNo      Int?
+  sessionTotal   Int?
+  authValidUntil DateTime? // validade da autorização
+  cids           String? // CID informado no agendamento (CSV)
+  voucherCode    String?  @unique // senha única do comprovante (código de barras)
+  userGroupId    String? // grupo de usuários (agendamento coletivo)
+  agreementId    String? // convênio do procedimento/exame
+  agreementValue Float?
+  teamId         String? // equipe multidisciplinar
+  riskLevel      String? // estratificação de risco
+  qty            Int      @default(1) // quantidade do procedimento/exame
+  auto           Boolean  @default(false) // gerado pelo agendamento automático
+  requesterId    String?
+  reasonId       String? // motivo de atendimento
+  esusLocal      String? // local de atendimento e-SUS
+  chargeValue    Float? // valor considerado nos limites mensais
+}
+
+model Quota {
+  id          String @id @default(cuid())
+  specialtyId String
+  originUnit  String
+  month       String // 2026-12
+  limitQty    Int
+  limitValue  Float  @default(0)
+  usedQty     Int    @default(0)
+  professionalId String?
+  weeklyLimit Int?
+  extraQty    Int    @default(0)
+  extraValue  Float  @default(0)
+  usedValue   Float  @default(0)
+  status      String @default("ATIVA") // ATIVA, SUSPENSA, ENCERRADA
+  label       String?
+}
+
+model WaitlistEntry {
+  id          String   @id @default(cuid())
+  patientId   String
+  patient     Patient  @relation(fields: [patientId], references: [id])
+  specialtyId String?
+  procedureCode String?
+  kind        String   @default("CONSULTA")
+  priority    Int      @default(3)
+  status      String   @default("AGUARDANDO") // AGUARDANDO, REGULADO, AGENDADO, CANCELADO
+  originUnit  String?
+  notes       String?
+  requestedAt DateTime @default(now())
+  regulatedBy String?
+  regulatedAt DateTime?
+  protocolId  String?
+  requesterId String? // profissional solicitante
+  destUnit    String? // unidade de atendimento (null = qualquer)
+  cid         String?
+  isReturn    Boolean  @default(false)
+  expectedDate DateTime?
+  accessVia   String   @default("SOLICITANTE") // SOLICITANTE, REGULACAO
+  priorityLocked Boolean @default(false)
+  priorityCriterion String? // critério adicional definido pelo regulador (Idoso, Gestante…)
+  manualOrder Int? // ordenação individual definida pelo regulador
+  positionName String?
+  situation   String   @default("Solicitada")
+  prevStatus  String?
+  appointmentId String?
+  laudoType   String   @default("NENHUM") // NENHUM, AIH, APAC
+  laudo       String? // JSON
+  answers     String? // JSON { questionId: valor }
+  justification String?
+  unifiedInto String?
+  sessions    Int      @default(1)
+  stages      WaitlistStage[]
+  updatedAt   DateTime @default(now())
+}
+
+model WaitlistStage {
+  id            String   @id @default(cuid())
+  entryId       String
+  entry         WaitlistEntry @relation(fields: [entryId], references: [id])
+  situation     String
+  at            DateTime @default(now())
+  responsible   String?
+  priority      Int      @default(3)
+  priorityLevel String?
+  condition     String?
+  justification String?
+  observation   String?
+}
+
+model WaitlistNotice {
+  id        String   @id @default(cuid())
+  entryId   String
+  stageId   String?
+  kind      String // MOVIMENTO, VENCIDA
+  createdAt DateTime @default(now())
+  checkedAt DateTime?
+  checkedBy String?
+}
+
+model WaitlistSituation {
+  id        String  @id @default(cuid())
+  name      String  @unique
+  kind      String  @default("MOVIMENTO") // INICIAL, MOVIMENTO, BAIXA, CANCELAMENTO, NEGADA
+  limitDays Int     @default(0) // 0 = sem prazo
+  notify    Boolean @default(true)
+  roles     String? // perfis que podem usar a situação
+  active    Boolean @default(true)
+}
+
+model AccessProtocol {
+  id          String  @id @default(cuid())
+  name        String
+  kind        String  @default("CONSULTA") // CONSULTA, PROCEDIMENTO
+  specialtyIds String?
+  procedureCodes String?
+  requesterSpecialtyIds String?
+  keywords    String?
+  cidRequired Boolean @default(false)
+  returnNeedsExpected Boolean @default(false)
+  active      Boolean @default(true)
+  questions   ProtocolQuestion[]
+  positions   ProtocolPosition[]
+}
+
+model ProtocolQuestion {
+  id         String  @id @default(cuid())
+  protocolId String
+  protocol   AccessProtocol @relation(fields: [protocolId], references: [id])
+  order      Int     @default(0)
+  text       String
+  type       String  @default("TEXTO") // TEXTO, CAIXA, NUMERICA, DECIMAL, LISTA, DATA
+  options    String?
+  required   Boolean @default(true)
+  mustBe     String? // resposta exigida para cumprir o critério
+  boost      Int     @default(0) // quanto melhora a prioridade se cumprir (1 = sobe 1 nível)
+}
+
+model ProtocolPosition {
+  id         String  @id @default(cuid())
+  protocolId String
+  protocol   AccessProtocol @relation(fields: [protocolId], references: [id])
+  name       String
+  priority   Int     @default(3)
+  order      Int     @default(0)
+}
+
+model Requester {
+  id          String  @id @default(cuid())
+  name        String
+  cpf         String?
+  cns         String?
+  birthDate   DateTime?
+  sex         String?
+  contact     String?
+  council     String?
+  specialtyId String?
+  unitId      String?
+}
+
+model ProcedureGroup {
+  id    String @id @default(cuid())
+  name  String
+  prefix String? // prefixo SIGTAP (grupo = 2 dígitos, subgrupo = 4)
+  codes String? // CSV de códigos avulsos
+}
+
+model ExamComposition {
+  id    String @id @default(cuid())
+  name  String @unique
+  items String // JSON [{code, qty}]
+}
+
+model AutoScheduleLog {
+  id       String   @id @default(cuid())
+  at       DateTime @default(now())
+  entryId  String?
+  ok       Boolean
+  message  String
+  by       String?
+}
+
+model Encounter {
+  id           String   @id @default(cuid())
+  patientId    String
+  patient      Patient  @relation(fields: [patientId], references: [id])
+  professionalId String?
+  professionalName String?
+  unitId       String?
+  type         String   @default("CONSULTA") // CONSULTA, PA, ODONTO, ENFERMAGEM, VACINA
+  status       String   @default("AGUARDANDO") // AGUARDANDO, TRIAGEM, EM_ATENDIMENTO, FINALIZADO
+  arrivedAt    DateTime @default(now())
+  startedAt    DateTime?
+  endedAt      DateTime?
+  riskLevel    Int? // 1 vermelho … 5 azul (Manchester)
+  complaint    String?
+  vitals       String? // JSON
+  subjective   String?
+  objective    String?
+  assessment   String?
+  plan         String?
+  cid          String?
+  procedureCode String?
+  sector       String? // setor de atendimento (triagem, consultório 1, PA…)
+  appointmentId String?
+  triagedAt    DateTime?
+  ciap         String?
+  hypothesis   String?
+  prognosis    String?
+  preventive   String?
+  nursingCare  String? // cuidados e recomendações para enfermagem
+  confidential Boolean  @default(false)
+  confGroup    String? // grupo (perfis CSV) com acesso ao registro sigiloso
+  offline      Boolean  @default(false) // atendimento registrado a posteriori (não informatizado)
+  prescriptions Prescription[]
+  exams        ExamRequest[]
+  procedures   EncounterProcedure[]
+}
+
+model EncounterProcedure {
+  id          String   @id @default(cuid())
+  encounterId String
+  encounter   Encounter @relation(fields: [encounterId], references: [id], onDelete: Cascade)
+  code        String
+  qty         Int      @default(1)
+  simple      Boolean  @default(false)
+  sector      String?
+  unitId      String?
+  professionalId String?
+  at          DateTime @default(now())
+}
+
+/// Registro clínico estruturado (fichas): teste rápido, dor torácica, escalas, encaminhamento, e-SUS, AD, RAAS-PSI, CIPE, estratificação, ocorrências…
+model ClinicalRecord {
+  id          String   @id @default(cuid())
+  kind        String
+  patientId   String?
+  encounterId String?
+  unitId      String?
+  data        String   // JSON validado pela definição da ficha
+  confidential Boolean @default(false)
+  confGroup   String?
+  offline     Boolean  @default(false)
+  status      String   @default("ATIVO") // ATIVO, ENCERRADO, CANCELADO
+  by          String?
+  byRole      String?
+  professionalId String?
+  recordedAt  DateTime @default(now()) // data do fato clínico
+  createdAt   DateTime @default(now())
+}
+
+model ClinicalAlert {
+  id        String  @id @default(cuid())
+  patientId String
+  kind      String  // ALERGIA, CONDICAO, RELEVANCIA, RESTRICAO
+  text      String
+  itemName  String? // medicamento/princípio ativo associado (alergia/restrição)
+  active    Boolean @default(true)
+  by        String?
+  createdAt DateTime @default(now())
+}
+
+model DrugInteraction {
+  id       String @id @default(cuid())
+  a        String // princípio ativo / nome
+  b        String
+  severity String @default("MODERADA") // LEVE, MODERADA, GRAVE
+  text     String
+}
+
+model RxTemplate {
+  id          String  @id @default(cuid())
+  name        String
+  specialtyId String?
+  items       String  // JSON RxItem[]
+}
+
+model ProductionPlan {
+  id     String @id @default(cuid())
+  unitId String
+  month  String // 2026-12
+  code   String // procedimento SIGTAP
+  qty    Int
+}
+
+model ProfIndicator {
+  id      String @id @default(cuid())
+  name    String
+  mode    String @default("MANUAL") // MANUAL, PROCEDIMENTO
+  codes   String? // procedimentos vinculados (CSV) para produtividade
+  unit    String @default("un")
+  entries IndicatorEntry[]
+}
+
+model IndicatorEntry {
+  id             String @id @default(cuid())
+  indicatorId    String
+  indicator      ProfIndicator @relation(fields: [indicatorId], references: [id], onDelete: Cascade)
+  professionalId String
+  period         String // 2026-12
+  value          Float
+  by             String?
+  at             DateTime @default(now())
+}
+
+model Prescription {
+  id          String   @id @default(cuid())
+  number      String   @unique
+  encounterId String
+  encounter   Encounter @relation(fields: [encounterId], references: [id], onDelete: Cascade)
+  patientId   String
+  items       String // JSON [{item, dose, posologia, qtd}]
+  controlled  Boolean  @default(false)
+  qrToken     String   @unique
+  dispensed   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+}
+
+model ExamRequest {
+  id          String   @id @default(cuid())
+  encounterId String
+  encounter   Encounter @relation(fields: [encounterId], references: [id], onDelete: Cascade)
+  procedureCode String
+  status      String   @default("SOLICITADO")
+  createdAt   DateTime @default(now())
+}
+
+model Attachment {
+  id         String  @id @default(cuid())
+  patientId  String
+  patient    Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  docType    String
+  name       String
+  mime       String
+  dataUrl    String
+  restricted String? // perfis permitidos (CSV)
+  at         DateTime @default(now())
+}
+
+model PanelCall {
+  id        String   @id @default(cuid())
+  patientInitials String
+  sector    String
+  unitId    String?
+  room      String?
+  calledAt  DateTime @default(now())
+}
+
+model Item {
+  id          String @id @default(cuid())
+  name        String
+  kind        String @default("MEDICAMENTO")
+  activeIngredient String?
+  groupName   String?
+  controlled  Boolean @default(false)
+  antimicrobial Boolean @default(false)
+  list344     String? // A1, B1, C1…
+  minStock    Int    @default(10)
+  unitMeasure String @default("UN")
+  manufacturerId String?
+  lots        StockLot[]
+  movements   StockMovement[]
+}
+
+model StockLot {
+  id      String   @id @default(cuid())
+  itemId  String
+  item    Item     @relation(fields: [itemId], references: [id])
+  unitId  String
+  unit    Unit     @relation(fields: [unitId], references: [id])
+  lot     String
+  expiry  DateTime
+  qty     Int
+  cost    Float    @default(0)
+  blocked Boolean  @default(false)
+  movements StockMovement[]
+}
+
+model StockMovement {
+  id        String   @id @default(cuid())
+  type      String // ENTRADA, SAIDA, TRANSFERENCIA, AJUSTE, DEVOLUCAO
+  itemId    String
+  item      Item     @relation(fields: [itemId], references: [id])
+  lotId     String?
+  lot       StockLot? @relation(fields: [lotId], references: [id])
+  unitId    String
+  toUnitId  String?
+  qty       Int
+  patientId String?
+  patient   Patient? @relation(fields: [patientId], references: [id])
+  prescriptionNumber String?
+  reason    String?
+  userName  String?
+  costCenterId String?
+  requisitionId String?
+  at        DateTime @default(now())
+}
+
+model Vaccine {
+  id    String @id @default(cuid())
+  name  String
+  doses Int    @default(1)
+  applications VaccineApplication[]
+}
+
+model VaccineApplication {
+  id         String   @id @default(cuid())
+  patientId  String
+  patient    Patient  @relation(fields: [patientId], references: [id])
+  vaccineId  String
+  vaccine    Vaccine  @relation(fields: [vaccineId], references: [id])
+  dose       String
+  lot        String?
+  groupName  String? // gestante, puérpera, viajante…
+  unitId     String?
+  appliedBy  String?
+  date       DateTime @default(now())
+}
+
+model Contract {
+  id        String @id @default(cuid())
+  provider  String
+  cnpj      String?
+  validUntil DateTime?
+  limitValue Float
+  limitQty   Int
+  usedValue  Float @default(0)
+  usedQty    Int   @default(0)
+  notes     String?
+  fundSource String?
+  covenant  String?
+  status    String @default("VIGENTE") // VIGENTE, PROSPECTO, ENCERRADO
+}
+
+model Ppi {
+  id        String @id @default(cuid())
+  year      Int
+  month     Int
+  destCity  String
+  procedureCode String?
+  agg       String?
+  qty       Int
+  value     Float
+  usedQty   Int   @default(0)
+  usedValue Float @default(0)
+  unitId    String? // unidade de saúde de origem
+  aggregateId String?
+  status    String @default("ATIVO") // ATIVO, SUSPENSO
+  specialtyId String?
+  extraQty  Int   @default(0)
+  extraValue Float @default(0)
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  fromId    String
+  fromName  String
+  toId      String
+  subject   String
+  body      String
+  readAt    DateTime?
+  deletedByTo Boolean @default(false)
+  at        DateTime @default(now())
+}
+
+model Ombudsman {
+  id        String   @id @default(cuid())
+  protocol  String   @unique
+  type      String
+  subject   String
+  text      String
+  status    String   @default("ABERTA")
+  response  String?
+  at        DateTime @default(now())
+}
+
+// Registros genéricos dos módulos navegáveis (frotas, TFD, social, vigilâncias...)
+model ModuleRecord {
+  id        String   @id @default(cuid())
+  module    String
+  title     String
+  status    String   @default("ABERTO")
+  data      String // JSON
+  createdBy String?
+  at        DateTime @default(now())
+}
+
+// Matriz de Conformidade (requisitos do Anexo I, item 13)
+model Requirement {
+  id     Int     @id
+  module String
+  text   String
+  status String  @default("PLANEJADO") // FUNCIONAL, SIMULADO, PLANEJADO
+  route  String?
+  risk   Boolean @default(false)
+  note   String?
+}
+
+model ContractItem {
+  id         String @id @default(cuid())
+  contractId String
+  code       String
+  value      Float
+  limitQty   Int?
+}
+
+model ContractAddendum {
+  id         String @id @default(cuid())
+  contractId String
+  addValue   Float  @default(0)
+  addQty     Int    @default(0)
+  newValidUntil DateTime?
+  note       String?
+  by         String?
+  at         DateTime @default(now())
+}
+
+model ContractTax {
+  id         String @id @default(cuid())
+  contractId String
+  name       String
+  pct        Float
+}
+
+model ContractUsage {
+  id         String @id @default(cuid())
+  contractId String
+  competence String // AAAA-MM
+  code       String
+  qty        Int
+  value      Float
+  complement Float  @default(0)
+  performed  Boolean @default(true)
+  unitId     String?
+  professional String?
+  specialty  String?
+  source     String @default("SISTEMA") // SISTEMA, ARQUIVO
+}
+
+model UnitService {
+  id         String @id @default(cuid())
+  unitId     String
+  kind       String // EXAME, CONSULTA
+  contractId String?
+  covenant   String?
+  @@unique([unitId, kind])
+}
+
+model PpiAggregate {
+  id     String @id @default(cuid())
+  name   String
+  codes  String
+  status String @default("ATIVO")
+}
+
+model SpendLimit {
+  id         String @id @default(cuid())
+  unitId     String
+  year       Int
+  month      Int
+  groupName  String @default("")
+  valueLimit Float  @default(0)
+  qtyLimit   Int    @default(0)
+  extraValue Float  @default(0)
+  extraQty   Int    @default(0)
+  usedValue  Float  @default(0)
+  usedQty    Int    @default(0)
+  status     String @default("ATIVO")
+  @@unique([unitId, year, month, groupName])
+}
+
+model LimitHistory {
+  id     String @id @default(cuid())
+  entity String // LIMITE, PPI
+  unitId String?
+  ref    String?
+  detail String
+  by     String?
+  at     DateTime @default(now())
+}
+
+model FpoPlan {
+  id         String @id @default(cuid())
+  unitId     String
+  year       Int
+  code       String
+  qty        Int
+  value      Float
+  complexity String @default("AB") // AB, MEDIA
+}
+
+model BillingInvoice {
+  id         String @id @default(cuid())
+  number     String @unique
+  competence String
+  contractId String?
+  unitId     String?
+  kind       String @default("PRESTADOR") // PRESTADOR, ORIGEM
+  gross      Float
+  taxes      Float  @default(0)
+  total      Float
+  status     String @default("RASCUNHO") // RASCUNHO, APROVADA, PARCIAL, PAGA
+  approvedBy String?
+  lines      String // JSON analítico
+  at         DateTime @default(now())
+  payments   InvoicePayment[]
+}
+
+model InvoicePayment {
+  id        String @id @default(cuid())
+  invoiceId String
+  invoice   BillingInvoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  amount    Float
+  note      String?
+  at        DateTime @default(now())
+}
+
+model ExportLog {
+  id         String @id @default(cuid())
+  kind       String
+  competence String
+  scope      String?
+  count      Int
+  at         DateTime @default(now())
+  by         String?
+}
+
+model Area {
+  id       String @id @default(cuid())
+  polygon  String?
+  unitId   String?
+  code     String
+  name     String
+  active   Boolean @default(true)
+  inactiveAt DateTime?
+}
+
+model Microarea {
+  id       String @id @default(cuid())
+  areaId   String
+  code     String
+  name     String
+  active   Boolean @default(true)
+  inactiveAt DateTime?
+}
+
+model MicroareaMember {
+  id             String @id @default(cuid())
+  microareaId    String
+  professionalId String
+  role           String @default("ACS")
+  since          DateTime @default(now())
+  until          DateTime?
+}
+
+model Team {
+  id     String @id @default(cuid())
+  kind   String @default("ESF")
+  ine    String @unique
+  name   String
+  unitId String?
+  areaId String?
+  active Boolean @default(true)
+  imported Boolean @default(false)
+}
+
+model TeamMember {
+  id             String @id @default(cuid())
+  teamId         String
+  professionalId String
+  role           String?
+  since          DateTime @default(now())
+  until          DateTime?
+}
+
+model Dwelling {
+  id          String @id @default(cuid())
+  kind        String @default("DOMICILIO") // DOMICILIO, COMERCIO, TERRENO, ESTABELECIMENTO, OUTRO
+  street      String
+  number      String?
+  district    String?
+  cep         String?
+  microareaId String?
+  housing     String? // situação de moradia: PROPRIO, ALUGADO, CEDIDO, OCUPACAO, SITUACAO_RUA
+  water       String?
+  sewage      String?
+  garbage     String?
+  energy      Boolean @default(true)
+  rooms       Int?
+  lat         Float?
+  lng         Float?
+  active      Boolean @default(true)
+  inactiveAt  DateTime?
+  inactiveReason String?
+  createdAt   DateTime @default(now())
+}
+
+model Family {
+  id            String @id @default(cuid())
+  dwellingId    String?
+  responsibleId String?
+  active        Boolean @default(true)
+  createdAt     DateTime @default(now())
+}
+
+model FamilyMember {
+  id        String @id @default(cuid())
+  familyId  String
+  patientId String
+  kinship   String @default("OUTRO")
+  since     DateTime @default(now())
+  until     DateTime?
+}
+
+model FamilyEvent {
+  id         String @id @default(cuid())
+  familyId   String?
+  dwellingId String?
+  patientId  String?
+  kind       String // INCLUSAO, DESVINCULO, TRANSFERENCIA, RESPONSAVEL, INTEGRANTE_INCLUIDO, INTEGRANTE_RETIRADO, IMOVEL_TRANSFERIDO, IMOVEL_INATIVADO
+  detail     String
+  by         String?
+  at         DateTime @default(now())
+}
+
+model Pet {
+  id         String @id @default(cuid())
+  dwellingId String
+  name       String
+  sex        String
+  ageMonths  Int
+  species    String
+  breed      String?
+  coat       String?
+  status     String @default("VIVO")
+}
+
+model HomeVisit {
+  id          String @id @default(cuid())
+  dwellingId  String
+  familyId    String?
+  patientId   String?
+  agentId     String
+  date        DateTime
+  shift       String // MANHA, TARDE, NOITE
+  reasons     String // CSV
+  outcome     String // REALIZADA, RECUSADA, AUSENTE
+  guidance    String?
+  lat         Float?
+  lng         Float?
+  measures    String? // JSON antropometria, sinais vitais, glicemia
+  device      String @default("WEB") // WEB, MOVEL
+}
+
+model Pregnancy {
+  id        String @id @default(cuid())
+  patientId String
+  dum       DateTime
+  dpp       DateTime
+  endedAt   DateTime?
+  risk      String @default("HABITUAL")
+}
+
+model Notification {
+  id         String @id @default(cuid())
+  number     String @unique
+  kind       String // AGRAVO, HEPATITE, TRABALHADOR, COVID
+  patientId  String
+  cid        String?
+  agravo     String
+  unitId     String?
+  professional String?
+  notifiedAt DateTime
+  status     String @default("EM_INVESTIGACAO") // EM_INVESTIGACAO, CONFIRMADO, DESCARTADO, ENCERRADO
+  closeReason String?
+  severity   String? // LEVE, MODERADA, GRAVE (COVID)
+  data       String // JSON da ficha
+  lat        Float?
+  lng        Float?
+  createdBy  String?
+  createdAt  DateTime @default(now())
+}
+
+model NotifFollowUp {
+  id             String @id @default(cuid())
+  notificationId String
+  kind           String @default("ACOMPANHAMENTO")
+  text           String
+  by             String?
+  at             DateTime @default(now())
+}
+
+model NotifContact {
+  id             String @id @default(cuid())
+  notificationId String
+  name           String
+  relation       String
+  phone          String?
+  patientId      String?
+}
+
+model NotifTest {
+  id             String @id @default(cuid())
+  notificationId String
+  patientId      String
+  type           String
+  collectedAt    DateTime
+  result         String
+  lab            String?
+  source         String @default("MANUAL")
+}
+
+model CovidDaily {
+  id             String @id @default(cuid())
+  notificationId String
+  date           String
+  symptoms       String
+  temp           Float?
+  sat            Float?
+  severity       String
+  viaApp         Boolean @default(false)
+  by             String?
+  @@unique([notificationId, date])
+}
+
+model EpiGroup {
+  id   String @id @default(cuid())
+  name String @unique
+  cids String
+}
+
+model ReportGroup {
+  id          String @id @default(cuid())
+  name        String @unique
+  description String?
+  icon        String @default("folder")
+}
+
+model ReportSource {
+  id          String @id @default(cuid())
+  name        String
+  description String?
+  groupId     String?
+  kind        String // SQL, WIZARD
+  sql         String?
+  wizard      String?
+  layout      String?
+  active      Boolean @default(true)
+  roles       String?
+  userIds     String?
+  createdBy   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model DentalEntry {
+  id          String @id @default(cuid())
+  patientId   String
+  encounterId String?
+  tooth       String
+  face        String?
+  kind        String // DIAGNOSTICO, PROCEDIMENTO
+  code        String?
+  situation   String?
+  detail      String?
+  status      String @default("PROGRAMADO") // PROGRAMADO, REALIZADO, CANCELADO
+  plannedFor  DateTime?
+  doneAt      DateTime?
+  professionalId String?
+  unitId      String?
+  createdAt   DateTime @default(now())
+}
+
+model DentalProcSetting {
+  id           String @id @default(cuid())
+  code         String @unique
+  active       Boolean @default(true)
+  requiresTooth Boolean @default(false)
+  requiresFace Boolean @default(false)
+  dentition    String @default("AMBAS") // PERMANENTE, DECIDUA, AMBAS
+}
+
+model DentalProcGroup {
+  id             String @id @default(cuid())
+  name           String
+  professionalId String?
+  codes          String
+}
+
+model RiskProtocol {
+  id           String @id @default(cuid())
+  name         String @unique
+  rules        String // JSON [{field, op, value, level}]
+  defaultLevel Int @default(5)
+  active       Boolean @default(true)
+}
+
+model Cnae {
+  code           String @id
+  description    String
+  needsTechnical Boolean @default(false)
+  pharmacy       Boolean @default(false)
+  fee            Float   @default(0)
+}
+
+model Accountant {
+  id    String @id @default(cuid())
+  name  String
+  crc   String?
+  phone String?
+  email String?
+}
+
+model Establishment {
+  id           String @id @default(cuid())
+  name         String
+  cnpj         String? @unique
+  cnae         String?
+  activities   String? // CSV de CNAE
+  street       String?
+  number       String?
+  district     String?
+  city         String?
+  lat          Float?
+  lng          Float?
+  openedAt     DateTime?
+  exempt       Boolean @default(false)
+  exemptReason String?
+  active       Boolean @default(true)
+  respName     String?
+  respCpf      String?
+  respPhone    String?
+  techName     String?
+  techCouncil  String?
+  accountantId String?
+  createdAt    DateTime @default(now())
+}
+
+model EstabDocument {
+  id              String @id @default(cuid())
+  establishmentId String
+  name            String
+  mime            String
+  dataUrl         String
+  at              DateTime @default(now())
+}
+
+model SanitaryLicense {
+  id              String @id @default(cuid())
+  number          String @unique
+  establishmentId String
+  year            Int
+  cnae            String?
+  accountantId    String?
+  issuedAt        DateTime
+  validUntil      DateTime
+  fee             Float @default(0)
+  paid            Boolean @default(false)
+  paidAt          DateTime?
+  services        String?
+  nextInspection  DateTime?
+  lastInspection  DateTime?
+  status          String @default("VIGENTE") // VIGENTE, CANCELADA
+}
+
+model VisaTask {
+  id              String @id @default(cuid())
+  kind            String // VISTORIA, NOTIFICACAO, ADVERTENCIA, MULTA, VISITA, ACOMPANHAMENTO, ATUALIZACAO_DADOS
+  establishmentId String?
+  citizenName     String?
+  motive          String
+  status          String @default("ABERTA") // ABERTA, EXECUTADA, BLOQUEADA, CANCELADA
+  assignedTo      String? // profissional
+  createdAt       DateTime @default(now())
+  dueAt           DateTime
+  executedAt      DateTime?
+  parentId        String?
+  data            String @default("{}")
+}
+
+model Complaint {
+  id              String @id @default(cuid())
+  assignedAgentId String?
+  number          String @unique
+  domain          String // VISA, AMBIENTAL, ZOONOSE
+  establishmentId String?
+  citizenName     String?
+  patientId       String?
+  propertyId      String?
+  motiveId        String?
+  complainant     String
+  description     String
+  status          String @default("ABERTA") // ABERTA, EM_ANALISE, CONCLUIDA
+  lat             Float?
+  lng             Float?
+  address         String?
+  data            String @default("{}")
+  receivedAt      DateTime @default(now())
+}
+
+model ComplaintFollowUp {
+  id          String @id @default(cuid())
+  complaintId String
+  text        String
+  by          String?
+  at          DateTime @default(now())
+}
+
+model ReasonDef {
+  id     String @id @default(cuid())
+  domain String // RECLAMACAO, VISTORIA
+  name   String
+  fields String // JSON [{id,label,type,required,opts}]
+  active Boolean @default(true)
+}
+
+model Habitese {
+  id        String @id @default(cuid())
+  number    String @unique
+  owner     String
+  address   String
+  units     Int
+  fee       Float
+  issuedAt  DateTime @default(now())
+}
+
+model Vehicle {
+  id              String @id @default(cuid())
+  plate           String @unique
+  type            String // FURGAO, CAMINHAO, CARRO_DE_SOM, KOMBI...
+  ownerName       String
+  establishmentId String?
+  active          Boolean @default(true)
+}
+
+model VehicleLicense {
+  id          String @id @default(cuid())
+  number      String @unique
+  vehicleId   String
+  licenseType String // TRANSPORTE_ALIMENTOS, CARRO_DE_SOM, OUTRO
+  issuedAt    DateTime
+  validUntil  DateTime
+  fee         Float @default(0)
+}
+
+model LabSample {
+  id              String @id @default(cuid())
+  number          String @unique
+  kind            String // AGUA, ALIMENTO
+  originUnitId    String
+  establishmentId String?
+  location        String
+  collectedAt     DateTime
+  analyses        String // CSV
+  status          String @default("SOLICITADA") // SOLICITADA, RECEBIDA, ANALISADA, ENTREGUE
+  results         String?
+  conclusion      String?
+  alert           Boolean @default(false)
+  newCollection   Boolean @default(false)
+  deliveredTo     String?
+  deliveredAt     DateTime?
+  createdAt       DateTime @default(now())
+}
+
+model SampleStep {
+  id       String @id @default(cuid())
+  sampleId String
+  step     String
+  by       String?
+  at       DateTime @default(now())
+}
+
+model SlaughterInspection {
+  id              String @id @default(cuid())
+  establishmentId String
+  origin          String
+  date            DateTime
+  animals         String // JSON
+}
+
+model AnimalAggression {
+  id          String @id @default(cuid())
+  number      String @unique
+  date        DateTime
+  place       String
+  victimName  String
+  patientId   String?
+  species     String
+  animalDesc  String
+  owner       String?
+  notes       String?
+}
+
+model Locality {
+  id   String @id @default(cuid())
+  name String @unique
+}
+
+model Block {
+  id         String @id @default(cuid())
+  localityId String
+  number     String
+  polygon    String? // JSON [[lat,lng],...]
+}
+
+model Property {
+  id       String @id @default(cuid())
+  blockId  String?
+  kind     String // RESIDENCIA, COMERCIO, TERRENO_BALDIO, PONTO_ESTRATEGICO, OUTROS
+  street   String
+  number   String?
+  lat      Float?
+  lng      Float?
+  qrToken  String @unique
+  active   Boolean @default(true)
+}
+
+model Cycle {
+  id       String @id @default(cuid())
+  name     String
+  activity String // LIRAA, TRATAMENTO, PONTOS_ESTRATEGICOS...
+  fromDate DateTime
+  toDate   DateTime
+}
+
+model VisitPlan {
+  id          String @id @default(cuid())
+  cycleId     String
+  agentId     String
+  blockId     String?
+  propertyId  String?
+  plannedDate DateTime
+  target      Int @default(1)
+}
+
+model Inspection {
+  id          String @id @default(cuid())
+  planId      String?
+  clientId    String? @unique
+  propertyId  String
+  agentId     String
+  cycleId     String?
+  kind        String @default("AEDES") // AEDES, ZOONOSE, PONTO_ESTRATEGICO
+  date        DateTime
+  status      String // REALIZADA, RECUSADA, FECHADA
+  focus       Boolean @default(false)
+  larvicideG  Float @default(0)
+  motiveId    String?
+  data        String @default("{}")
+  qrScanned   Boolean @default(false)
+}
+
+model AedesSample {
+  id           String @id @default(cuid())
+  inspectionId String
+  species      String // AEGYPTI, ALBOPICTUS, OUTRA, NEGATIVA
+  stage        String
+  result       String
+  by           String?
+  analyzedAt   DateTime @default(now())
+}
+
+model ZoonosisType {
+  id     String @id @default(cuid())
+  name   String @unique
+  kind   String // ANIMAL, PRAGA, DOENCA
+  marker String // cor do marcador
+}
+
+model ZoonosisRecord {
+  id         String @id @default(cuid())
+  typeId     String
+  propertyId String?
+  lat        Float?
+  lng        Float?
+  date       DateTime
+  qty        Int @default(1)
+  notes      String?
+}
+
+model Employee {
+  id         String @id @default(cuid())
+  name       String
+  cpf        String @unique
+  rg         String?
+  role       String @default("MOTORISTA")
+  cnhNumber  String?
+  cnhCategory String?
+  cnhExpires DateTime?
+  active     Boolean @default(true)
+}
+
+model FleetVehicle {
+  id          String @id @default(cuid())
+  plate       String @unique
+  chassis     String @unique
+  brand       String
+  model       String
+  requiredCnh String
+  capacity    Int
+  seatMap     Boolean @default(false)
+  active      Boolean @default(true)
+}
+
+model Destination {
+  id    String @id @default(cuid())
+  city  String
+  uf    String
+  place String
+  km    Float @default(0)
+}
+
+model TransportRoute {
+  id             String @id @default(cuid())
+  name           String
+  destinationId  String
+  unitId         String?
+  specialtyId    String?
+  professionalName String?
+  dailyValue     Float @default(0)
+  unitValue      Float @default(0)
+  vehicleId      String?
+  contractId     String?
+  covenant       String?
+  procedureCode  String?
+  billingProfessional String?
+  active         Boolean @default(true)
+}
+
+model RouteSchedule {
+  id            String @id @default(cuid())
+  routeId       String
+  weekday       Int
+  depart        String
+  capacity      Int
+  boardingPlace String?
+}
+
+model RouteQuota {
+  id         String @id @default(cuid())
+  routeId    String
+  period     String
+  qtyLimit   Int?
+  valueLimit Float?
+  usedQty    Int @default(0)
+  usedValue  Float @default(0)
+  @@unique([routeId, period])
+}
+
+model Trip {
+  id         String @id @default(cuid())
+  routeId    String
+  scheduleId String?
+  date       DateTime
+  depart     String
+  vehicleId  String?
+  driverId   String?
+  status     String @default("PLANEJADA") // PLANEJADA, CONFIRMADA, REALIZADA, CANCELADA
+  notes      String?
+  billing    String?
+  @@unique([routeId, date, depart])
+}
+
+model TripBooking {
+  id            String @id @default(cuid())
+  tripId        String
+  patientId     String
+  companionName String?
+  companionPatientId String?
+  seat          Int?
+  companionSeat Int?
+  motive        String
+  boardingPlace String?
+  status        String @default("AGENDADO") // AGENDADO, COMPARECEU, FALTOU, CANCELADO
+  spontaneous   Boolean @default(false)
+  tfdId         String?
+  createdAt     DateTime @default(now())
+}
+
+model TripProcedure {
+  id        String @id @default(cuid())
+  tripId    String
+  bookingId String
+  patientId String
+  code      String
+  qty       Int
+  companion Boolean @default(false)
+  value     Float @default(0)
+}
+
+model ExpenseType {
+  id        String @id @default(cuid())
+  name      String
+  unitValue Float
+  kind      String @default("DESPESA") // DESPESA, ADIANTAMENTO
+  groupName String @default("Outras")
+}
+
+model TripExpense {
+  id      String @id @default(cuid())
+  tripId  String
+  typeId  String
+  qty     Int
+  unitValue Float
+  total   Float
+  kind    String
+  at      DateTime @default(now())
+}
+
+model TransportSupport {
+  id            String @id @default(cuid())
+  number        String @unique
+  routeId       String
+  destCity      String
+  patientId     String
+  companionId   String?
+  fromDate      DateTime
+  toDate        DateTime
+  days          Int
+  procedureCode String
+  companionProcedureCode String?
+  total         Float
+}
+
+model TfdProcess {
+  id             String @id @default(cuid())
+  number         String @unique
+  openedAt       DateTime
+  patientId      String
+  professional   String
+  cid            String
+  treatment      String
+  attendanceType String
+  justification  String
+  status         String @default("REQUERIDO") // REQUERIDO, AUTORIZADO, INDEFERIDO, INCONCLUSIVO
+  statusNote     String?
+  originUnitId   String?
+  originCity     String?
+  destUnit       String?
+  specialty      String?
+}
+
+model TfdTravel {
+  id     String @id @default(cuid())
+  tfdId  String
+  city   String
+  at     DateTime
+  notes  String?
+  done   Boolean @default(false)
+}
+
+model FuelEntry {
+  id        String @id @default(cuid())
+  vehicleId String
+  driverId  String?
+  routeId   String?
+  date      DateTime
+  km        Float
+  liters    Float
+  value     Float
+  fuelType  String @default("DIESEL")
+}
+
+model Ambulance {
+  id      String @id @default(cuid())
+  prefix  String @unique
+  plate   String?
+  type    String // BASICA, AVANCADA, UTI_MOVEL, TRANSPORTE
+  unitId  String?
+  team    String?
+  status  String @default("DISPONIVEL") // DISPONIVEL, EM_ATENDIMENTO, REVISAO, MANUTENCAO, SUCATEADA
+}
+
+model AmbInactivity {
+  id          String @id @default(cuid())
+  ambulanceId String
+  kind        String // REVISAO, MANUTENCAO, SUCATEAMENTO
+  startedAt   DateTime
+  endedAt     DateTime?
+  description String
+}
+
+model AmbRequest {
+  id            String @id @default(cuid())
+  number        String @unique
+  occurredAt    DateTime
+  reason        String
+  requesterName String
+  requesterPhone String?
+  patientId     String?
+  patientName   String
+  origin        String
+  address       String
+  city          String
+  belongings    String?
+  unitId        String?
+  status        String @default("PENDENTE") // PENDENTE, ENCAMINHADA_PROFISSIONAL, ENCAMINHADA_AMBULANCIA, ENCERRADA
+  openedAt      DateTime @default(now())
+  closedAt      DateTime?
+  closeType     String?
+  closeNote     String?
+}
+
+model AmbStep {
+  id          String @id @default(cuid())
+  requestId   String
+  kind        String // PROFISSIONAL, AMBULANCIA
+  startedAt   DateTime @default(now())
+  endedAt     DateTime?
+  detail      String?
+  professional String?
+  specialty   String?
+  procedure   String?
+  ambulanceId String?
+  situation   String?
+  destUnitId  String?
+  supports    String?
+}
+
+model AmbRegulation {
+  id           String @id @default(cuid())
+  requestId    String
+  professional String
+  painScale    Int
+  riskClass    String
+  details      String
+  procedures   String?
+  startedAt    DateTime
+  endedAt      DateTime?
+}
+
+model Program {
+  id        String @id @default(cuid())
+  code      String @unique
+  name      String
+  level     String @default("MUNICIPAL") // MINISTERIO, MUNICIPAL
+  template  String? // chave do formulário padronizado (HIPERDIA, SISPRENATAL, CRIANCA, PLANEJAMENTO, CLIMATERIO)
+  sexRule   String? // M, F ou nulo (ambos)
+  active    Boolean @default(true)
+}
+
+model ProgramMedicine {
+  id        String @id @default(cuid())
+  programId String
+  itemId    String
+  @@unique([programId, itemId])
+}
+
+model ProgramEnrollment {
+  id         String @id @default(cuid())
+  programId  String
+  patientId  String
+  enrolledAt DateTime
+  exitedAt   DateTime?
+  exitReason String?
+  data       String @default("{}")
+}
+
+model ProgramSchedule {
+  id           String @id @default(cuid())
+  enrollmentId String
+  kind         String // MEDICAMENTO, CONSULTA, EXAME
+  label        String
+  itemId       String?
+  periodDays   Int
+  lastDone     DateTime?
+  nextDue      DateTime
+}
+
+model ProgramVisit {
+  id           String @id @default(cuid())
+  enrollmentId String
+  stage        String @default("RECEPCAO") // RECEPCAO, REALIZADO
+  receivedAt   DateTime
+  receivedBy   String?
+  attendedAt   DateTime?
+  professional String?
+  data         String @default("{}")
+  notes        String?
+}
+
+model ProgramDispense {
+  id           String @id @default(cuid())
+  enrollmentId String
+  itemId       String
+  qty          Int
+  date         DateTime
+  by           String?
+}
+
+model PreventiveExam {
+  id           String @id @default(cuid())
+  patientId    String
+  kind         String // COLO_UTERO, MAMA
+  date         DateTime
+  professional String
+  breastStatus String?
+  cervixStatus String?
+  notes        String?
+}
+
+model SocialBenefit {
+  id            String @id @default(cuid())
+  name          String @unique
+  kind          String @default("OUTRO")
+  controlsValue Boolean @default(false)
+  unitValue     Float?
+  billsBpa      Boolean @default(false)
+  procedureCode String?
+  requiresCid   Boolean @default(false)
+  sensitive     Boolean @default(false)
+  maxPerMonth   Int?
+  active        Boolean @default(true)
+}
+
+model SocialService {
+  id             String @id @default(cuid())
+  patientId      String
+  benefitId      String
+  date           DateTime
+  unitId         String?
+  originUnitId   String?
+  professionalId String?
+  attendantName  String
+  specialtyId    String?
+  cid            String?
+  qty            Int @default(1)
+  value          Float?
+  reason         String
+  income         Float?
+  familySize     Int?
+  notes          String?
+  extra          String @default("{}")
+  status         String @default("ATIVO") // ATIVO, CANCELADO
+  cancelReason   String?
+}
+
+model ApacProvider {
+  id   String @id @default(cuid())
+  name String
+  cnes String @unique
+  city String?
+}
+
+model ApacRange {
+  id         String @id @default(cuid())
+  providerId String? // nulo = faixa geral
+  startNum   Int
+  endNum     Int
+  nextNum    Int
+}
+
+model ApacStatusDef {
+  id       String @id @default(cuid())
+  name     String @unique
+  position Int
+  kind     String @default("TRAMITE") // TRAMITE, AUTORIZADO, FINAL
+}
+
+model ApacProcedure {
+  id    String @id @default(cuid())
+  code  String @unique
+  name  String
+  kind  String // QUIMIOTERAPIA, RADIOTERAPIA, NEFROLOGIA, BARIATRICA, MEDICAMENTO, PROTESE_MAMARIA
+  value Float
+  cities String @default("") // municípios com acesso, separados por ";" (vazio = todos)
+}
+
+model ApacCompat {
+  id          String @id @default(cuid())
+  mainId      String
+  secondaryId String
+  @@unique([mainId, secondaryId])
+}
+
+model ApacLaudo {
+  id            String @id @default(cuid())
+  patientId     String
+  providerId    String
+  type          String // UNICA, CONTINUA
+  kind          String
+  mainId        String
+  cid           String
+  status        String
+  ceiling       String?
+  expenseCity   String?
+  data          String @default("{}")
+  apacNumber    String? @unique
+  requestedAt   DateTime
+  laudoValidTo  DateTime?
+  authValidFrom DateTime?
+  authValidTo   DateTime?
+  authorizedBy  String?
+  authorizedAt  DateTime?
+}
+
+model ApacLaudoProc {
+  id          String @id @default(cuid())
+  laudoId     String
+  procedureId String
+  qty         Int
+  secondary   Boolean @default(false)
+}
+
+model ApacBilling {
+  id          String @id @default(cuid())
+  laudoId     String
+  competence  String
+  procedureId String
+  specialty   String
+  qty         Int
+}
+
+model ApacAudit {
+  id      String @id @default(cuid())
+  laudoId String
+  auditor String
+  date    DateTime
+  notes   String
+}
+
+model ApacStep {
+  id          String @id @default(cuid())
+  laudoId     String
+  step        String // SOLICITACAO, AUTORIZACAO, FATURAMENTO, AUDITORIA, EXPORTACAO
+  status      String
+  doneAt      DateTime
+  responsible String
+  notes       String?
+}
+
+model TrustAnchor {
+  id          String @id @default(cuid())
+  name        String
+  fingerprint String @unique
+  pem         String
+  active      Boolean @default(true)
+  addedAt     DateTime @default(now())
+}
+
+model ProfCertificate {
+  id             String @id @default(cuid())
+  professionalId String
+  fingerprint    String @unique
+  serial         String
+  subject        String
+  issuer         String
+  notBefore      DateTime
+  notAfter       DateTime
+  pem            String
+  active         Boolean @default(true)
+  revokedReason  String?
+  registeredAt   DateTime @default(now())
+}
+
+model MsgProvider {
+  id       String @id @default(cuid())
+  name     String
+  channel  String // SMS, EMAIL, WHATSAPP
+  driver   String // SIMULADO, SMTP, HTTP_JSON, HTTP_FORM, WHATSAPP_HTTP
+  config   String @default("{}")
+  priority Int @default(1)
+  active   Boolean @default(true)
+}
+
+model MsgRule {
+  id            String @id @default(cuid())
+  name          String
+  trigger       String
+  channel       String
+  subject       String?
+  body          String
+  daysBefore    Int?
+  sendTime      String?
+  specialties   String @default("")
+  units         String @default("")
+  professionals String @default("")
+  exams         String @default("")
+  cbos          String @default("")
+  confirmCodes  String @default("1")
+  cancelCodes   String @default("2")
+  cancelListCodes String @default("3")
+  cancelReason  String @default("Cancelado pelo paciente por mensagem")
+  active        Boolean @default(true)
+}
+
+model MsgRecipient {
+  id          String @id @default(cuid())
+  trigger     String
+  channel     String
+  name        String
+  address     String
+  cidPrefixes String @default("")
+}
+
+model MsgLog {
+  id            String @id @default(cuid())
+  direction     String @default("OUT") // OUT, IN
+  channel       String
+  trigger       String
+  patientId     String?
+  recipient     String
+  subject       String?
+  body          String
+  status        String @default("AGENDADA") // AGENDADA, ENVIADA, FALHA, RECEBIDA
+  scheduledFor  DateTime
+  sentAt        DateTime?
+  providerId    String?
+  externalId    String?
+  error         String?
+  appointmentId String?
+  replyAction   String?
+  by            String?
+  createdAt     DateTime @default(now())
+}
+
+model CancerRequest {
+  id             String @id @default(cuid())
+  number         String @unique
+  kind           String // CITO_COLO, HISTO_COLO, CITO_MAMA, HISTO_MAMA, MAMOGRAFIA
+  patientId      String
+  originUnitId   String
+  professionalId String
+  specialty      String
+  collectedAt    DateTime
+  requestedAt    DateTime @default(now())
+  anamnese       String @default("{}")
+  parentId       String?
+  status         String @default("SOLICITADO") // SOLICITADO, COM_RESULTADO, CANCELADO
+  cancelReason   String?
+}
+
+model CancerResult {
+  id          String @id @default(cuid())
+  requestId   String @unique
+  resultedAt  DateTime
+  data        String @default("{}")
+  category    String // classificação principal (para próxima data e alertas)
+  lab         String?
+  responsible String
+  nextDueAt   DateTime?
+  alert       String?
+}
+
+model ApsExportBatch {
+  id          String @id @default(cuid())
+  competence  String
+  scope       String // TERRITORIAL, PRODUCAO, TUDO, INDIVIDUAL
+  mode        String // TOTAL, PARCIAL, INDIVIDUAL
+  fileName    String
+  content     String
+  recordCount Int
+  version     Int @default(1)
+  createdBy   String?
+  createdAt   DateTime @default(now())
+}
+
+model ApsExportedRecord {
+  id         String @id @default(cuid())
+  batchId    String
+  recordType String
+  recordId   String
+  @@unique([batchId, recordType, recordId])
+}
+
+model AcsGoal {
+  id         String @id @default(cuid())
+  agentId    String? // nulo = meta geral
+  month      String
+  families   Int @default(0)
+  members    Int @default(0)
+  gestantes  Int @default(0)
+  hipertensos Int @default(0)
+  diabeticos Int @default(0)
+  hanseniase Int @default(0)
+  tuberculose Int @default(0)
+  desnutricao Int @default(0)
+  @@unique([agentId, month])
+}
+
+model FamilyRisk {
+  id        String @id @default(cuid())
+  familyId  String
+  date      DateTime
+  items     String
+  score     Int
+  riskClass String
+  by        String?
+}
+
+model FoodMarker {
+  id        String @id @default(cuid())
+  patientId String
+  date      DateTime
+  band      String
+  answers   String
+  by        String?
+}
+
+model OmbCase {
+  id             String @id @default(cuid())
+  protocol       String @unique
+  kind           String // RECLAMACAO, DENUNCIA, SUGESTAO
+  origin         String // INTERNA, EXTERNA
+  complainant    String
+  contact        String?
+  patientId      String?
+  anonymous      Boolean @default(false)
+  unitId         String?
+  sector         String?
+  professionalId String?
+  professionalName String?
+  subject        String
+  description    String
+  priority       String @default("MEDIA")
+  deadline       DateTime
+  status         String @default("ABERTA") // ABERTA, EM_ANALISE, CONCLUIDA, ARQUIVADA
+  createdAt      DateTime @default(now())
+  closedAt       DateTime?
+}
+
+model OmbStep {
+  id          String @id @default(cuid())
+  caseId      String
+  date        DateTime
+  responsible String
+  opinion     String
+  statusAfter String
+  createdAt   DateTime @default(now())
+}
+
+model OmbQuestion {
+  id       String @id @default(cuid())
+  text     String
+  type     String // NOTA, SIM_NAO, TEXTO
+  required Boolean @default(true)
+  active   Boolean @default(true)
+  position Int @default(1)
+}
+
+model OmbSurveyResponse {
+  id             String @id @default(cuid())
+  patientId      String?
+  encounterId    String?
+  unitId         String?
+  professionalId String?
+  answeredAt     DateTime
+  answers        String
+  average        Float?
+  by             String?
+}
+
+model ProcedureOccupation {
+  id         String @id @default(cuid())
+  code       String
+  cbo        String
+  competence String
+  @@unique([code, cbo])
+}
+
+model SigtapImport {
+  id         String @id @default(cuid())
+  competence String
+  inserted   Int
+  updated    Int
+  unchanged  Int
+  ignored    Int
+  errors     Int
+  occupations Int @default(0)
+  by         String?
+  at         DateTime @default(now())
+}
+
+model UnitCnesService {
+  id             String @id @default(cuid())
+  unitId         String
+  serviceCode    String
+  classification String
+  @@unique([unitId, serviceCode, classification])
+}
+
+model CnesImport {
+  id      String @id @default(cuid())
+  summary String
+  errors  Int
+  by      String?
+  at      DateTime @default(now())
+}
+
+model BlockAssignment {
+  id      String @id @default(cuid())
+  agentId String
+  blockId String
+  since   DateTime @default(now())
+  until   DateTime?
+}
+
+model InspectionPhoto {
+  id           String @id @default(cuid())
+  inspectionId String
+  name         String
+  mime         String
+  dataUrl      String
+  caption      String?
+  lat          Float?
+  lng          Float?
+  takenAt      DateTime @default(now())
+}
+
+model SchedRequest {
+  id            String   @id @default(cuid())
+  kind          String   // CONSULTA, PROCEDIMENTO, EXAME
+  patientId     String
+  specialtyId   String?
+  procedureCode String?
+  originUnitId  String?
+  external      Boolean  @default(false)
+  municipality  String? // município de origem (solicitações externas)
+  requesterName String?
+  requesterEntity String? // entidade solicitante (laboratório particular, outro município…)
+  labName       String?
+  labCnes       String?
+  withoutEncounter Boolean @default(false) // exame solicitado sem atendimento do paciente
+  notes         String?
+  status        String   @default("ABERTA") // ABERTA, AGENDADA, CANCELADA
+  appointmentId String?
+  createdBy     String?
+  createdAt     DateTime @default(now())
+}
+
+model UnitSector {
+  id     String  @id @default(cuid())
+  unitId String
+  name   String
+  active Boolean @default(true)
+  @@unique([unitId, name])
+}
+model UnitHours {
+  id      String @id @default(cuid())
+  unitId  String
+  weekday Int
+  open    String
+  close   String
+  @@unique([unitId, weekday])
+}
+model ProfessionalHours {
+  id             String @id @default(cuid())
+  professionalId String
+  unitId         String
+  weekday        Int
+  start          String
+  end            String
+}
+model OnCallShift {
+  id             String   @id @default(cuid())
+  unitId         String
+  professionalId String
+  startAt        DateTime
+  endAt          DateTime
+  note           String?
+}
+model UnitProcedure {
+  id            String @id @default(cuid())
+  unitId        String
+  procedureCode String
+  @@unique([unitId, procedureCode])
+}
+model CustomField {
+  id       String  @id @default(cuid())
+  entity   String // USER, UNIT
+  key      String
+  label    String
+  type     String  @default("TEXT") // TEXT, NUMBER, DATE, LIST, BOOL
+  options  String? // CSV para LIST
+  required Boolean @default(false)
+  active   Boolean @default(true)
+  @@unique([entity, key])
+}
+model CustomValue {
+  id       String @id @default(cuid())
+  fieldId  String
+  entityId String
+  value    String
+  @@unique([fieldId, entityId])
+}
+model Form {
+  id          String  @id @default(cuid())
+  name        String
+  description String?
+  active      Boolean @default(true)
+  createdAt   DateTime @default(now())
+}
+model FormQuestion {
+  id       String  @id @default(cuid())
+  formId   String
+  text     String
+  type     String  @default("TEXT") // TEXT, NUMBER, DATE, LIST, BOOL
+  options  String?
+  required Boolean @default(false)
+  order    Int     @default(0)
+}
+model FormResponse {
+  id      String   @id @default(cuid())
+  formId  String
+  subject String?
+  answers String // JSON { questionId: valor }
+  by      String?
+  at      DateTime @default(now())
+}
+model HealthGoal {
+  id        String @id @default(cuid())
+  patientId String
+  indicator String
+  min       Float?
+  max       Float?
+  target    Float?
+  note      String?
+  @@unique([patientId, indicator])
+}
+model AgePriorityRule {
+  id       String  @id @default(cuid())
+  label    String
+  minAge   Int
+  maxAge   Int?
+  priority Int     @default(2) // 1 emergência … 4 eletivo
+  active   Boolean @default(true)
+}
+
+model ScheduleRecommendation {
+  id            String  @id @default(cuid())
+  kind          String // CONSULTA, EXAME, PROCEDIMENTO
+  text          String
+  complement    String?
+  unitId        String?
+  professionalId String?
+  specialtyId   String?
+  procedureCode String?
+  active        Boolean @default(true)
+}
+model VisitReason {
+  id     String  @id @default(cuid())
+  name   String  @unique
+  active Boolean @default(true)
+}
+model SlotRule {
+  id             String  @id @default(cuid())
+  agendaId       String
+  time           String? // horário específico (nulo = toda a agenda)
+  turn           String? // MANHA, TARDE, NOITE
+  reasonId       String?
+  procedureCodes String? // CSV de procedimentos/exames permitidos
+  procedureGroupId String?
+  access         String  @default("AMBOS") // INTERNO, EXTERNO, AMBOS
+  roles          String? // CSV de perfis
+  originUnits    String? // CSV de unidades de origem
+  regions        String? // CSV de regionais
+}
+model UserGroup {
+  id      String @id @default(cuid())
+  name    String @unique
+  active  Boolean @default(true)
+  members UserGroupMember[]
+}
+model UserGroupMember {
+  id        String @id @default(cuid())
+  groupId   String
+  group     UserGroup @relation(fields: [groupId], references: [id])
+  patientId String
+  @@unique([groupId, patientId])
+}
+model Agreement {
+  id         String @id @default(cuid())
+  name       String @unique
+  active     Boolean @default(true)
+  procedures AgreementProcedure[]
+}
+model AgreementProcedure {
+  id            String @id @default(cuid())
+  agreementId   String
+  agreement     Agreement @relation(fields: [agreementId], references: [id])
+  procedureCode String
+  value         Float
+  isDefault     Boolean @default(false)
+  @@unique([agreementId, procedureCode])
+}
+model AgreementQuota {
+  id          String @id @default(cuid())
+  agreementId String
+  month       String
+  limitQty    Int @default(0)
+  limitValue  Float @default(0)
+  usedQty     Int @default(0)
+  usedValue   Float @default(0)
+  @@unique([agreementId, month])
+}
+model CareTeam {
+  id      String @id @default(cuid())
+  name    String @unique
+  active  Boolean @default(true)
+  members CareTeamMember[]
+}
+model CareTeamMember {
+  id             String @id @default(cuid())
+  teamId         String
+  team           CareTeam @relation(fields: [teamId], references: [id])
+  professionalId String
+  specialtyId    String?
+  procedureCode  String?
+  agreementId    String?
+}
+model AutoSchedRule {
+  id            String @id @default(cuid())
+  label         String
+  kind          String? // CONSULTA, EXAME, PROCEDIMENTO
+  specialtyId   String?
+  procedureCode String?
+  access        String @default("AMBOS") // INTERNO, EXTERNO, AMBOS
+  minDays       Int @default(0) // início: a partir de N dias
+  maxDays       Int? // encerramento: até N dias
+  dailyLimit    Int?
+  active        Boolean @default(true)
+}
+
+model AttachmentLink {
+  id           String @id @default(cuid())
+  attachmentId String
+  ownerType    String // APPOINTMENT, WAITLIST
+  ownerId      String
+  at           DateTime @default(now())
+  @@unique([attachmentId, ownerType, ownerId])
+}
+model AttachmentRule {
+  id            String @id @default(cuid())
+  cbo           String?
+  procedureCode String?
+  docType       String
+  required      Boolean @default(true)
+}
+model Room {
+  id     String @id @default(cuid())
+  unitId String
+  name   String
+  kind   String @default("AMBULATORIO") // CLASSIFICACAO, AMBULATORIO
+  active Boolean @default(true)
+  @@unique([unitId, name])
+}
+model ProcedureLimit {
+  id            String @id @default(cuid())
+  procedureCode String
+  month         String
+  limitValue    Float
+  usedValue     Float @default(0)
+  @@unique([procedureCode, month])
+}
+model LinkedProcedure {
+  id         String @id @default(cuid())
+  mainCode   String
+  linkedCode String
+  @@unique([mainCode, linkedCode])
+}
+
+model CostCenter {
+  id     String @id @default(cuid())
+  code   String @unique
+  name   String
+  unitId String?
+  active Boolean @default(true)
+}
+model Manufacturer {
+  id     String @id @default(cuid())
+  name   String @unique
+  cnpj   String?
+  active Boolean @default(true)
+}
+model StockCompetence {
+  id       String @id @default(cuid())
+  month    String @unique // AAAA-MM
+  status   String @default("ABERTA") // ABERTA, FECHADA
+  closedAt DateTime?
+  closedBy String?
+  snapshot String? // JSON com saldo e valor no fechamento
+}
+model PurchaseRequest {
+  id           String @id @default(cuid())
+  number       String @unique
+  unitId       String
+  status       String @default("ABERTA") // ABERTA, ENVIADA, RECEBIDA, CANCELADA
+  note         String?
+  expectedDate DateTime?
+  createdBy    String?
+  createdAt    DateTime @default(now())
+  lines        PurchaseLine[]
+}
+model PurchaseLine {
+  id          String @id @default(cuid())
+  requestId   String
+  request     PurchaseRequest @relation(fields: [requestId], references: [id])
+  itemId      String
+  qty         Int
+  receivedQty Int @default(0)
+  note        String?
+}
+model StockRequisition {
+  id           String @id @default(cuid())
+  number       String @unique
+  fromUnitId   String // local solicitante
+  toUnitId     String // local de estoque que atende
+  status       String @default("PENDENTE") // PENDENTE, PARCIAL, ATENDIDA, CANCELADA
+  costCenterId String?
+  createdBy    String?
+  createdAt    DateTime @default(now())
+  servedAt     DateTime?
+  servedBy     String?
+  lines        RequisitionLine[]
+}
+model RequisitionLine {
+  id            String @id @default(cuid())
+  requisitionId String
+  requisition   StockRequisition @relation(fields: [requisitionId], references: [id])
+  itemId        String
+  qty           Int
+  servedQty     Int @default(0)
+  note          String? // observação registrada no momento do pedido
+}
+model Kit {
+  id     String @id @default(cuid())
+  name   String @unique
+  active Boolean @default(true)
+  lines  KitLine[]
+}
+model KitLine {
+  id     String @id @default(cuid())
+  kitId  String
+  kit    Kit @relation(fields: [kitId], references: [id])
+  itemId String
+  qty    Int
+}
+model DailyDose {
+  id        String @id @default(cuid())
+  patientId String
+  itemId    String
+  dailyQty  Float
+  @@unique([patientId, itemId])
+}
