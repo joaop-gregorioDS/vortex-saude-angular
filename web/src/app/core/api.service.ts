@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import { DupResult, PatientDetail, PatientPage, QueueDetail, QueueRow, QueueSummary, Situation, AgendaDetail, AgendaRow, BmpoRow, ChartData, Competence, DashboardInfo, Group, Item, Leftover, Lot, Overview, PatientHit, Ref, RequisitionRow, RequisitionView, SlotRule, SupplyRow, Validation, Voucher } from './models';
+import { EncounterRow, PanelPublic, ProntoConfig, ProntoQueue, DupResult, PatientDetail, PatientPage, QueueDetail, QueueRow, QueueSummary, Situation, AgendaDetail, AgendaRow, BmpoRow, ChartData, Competence, DashboardInfo, Group, Item, Leftover, Lot, Overview, PatientHit, Ref, RequisitionRow, RequisitionView, SlotRule, SupplyRow, Validation, Voucher } from './models';
 
 type Q = Record<string, string | number | undefined | null>;
 const params = (q: Q = {}) => { let p = new HttpParams(); for (const [k, v] of Object.entries(q)) if (v !== undefined && v !== null && v !== '') p = p.set(k, String(v)); return p; };
@@ -75,6 +75,16 @@ export class ApiService {
   scheduleEntry = (id: string, agendaId: string, time: string) => this.post<{ appointmentId: string }>(`/regulacao/fila/${id}/agendar`, { agendaId, time });
   criteria = () => this.get<string[]>('/regulacao/criterios');
   setCriterion = (id: string, criterion: string | null) => this.post(`/regulacao/fila/${id}/criterio`, { criterion });
+
+  // Pronto Atendimento e painel
+  prontoQueue = () => this.get<ProntoQueue>('/pronto/fila');
+  prontoConfig = () => this.get<ProntoConfig>('/pronto/config');
+  prontoReceive = (b: unknown) => this.post<{ id: string }>('/pronto/recepcao', b);
+  prontoTriage = (id: string, b: unknown) => this.post<{ risk: string }>(`/pronto/${id}/triagem`, b);
+  prontoCall = (id: string, b: unknown) => this.post(`/pronto/${id}/chamar`, b);
+  prontoStart = (id: string) => this.post(`/pronto/${id}/iniciar`);
+  prontoFinish = (id: string, b: unknown) => this.post(`/pronto/${id}/finalizar`, b);
+  panel = () => this.get<PanelPublic>('/painel/publico');
 
   // Dashboards
   dashboards = () => this.get<{ dashboards: DashboardInfo[] }>('/dashboards');

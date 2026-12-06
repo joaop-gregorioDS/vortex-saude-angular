@@ -12,14 +12,14 @@ const noon = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), 1
 const addDays = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return noon(d); };
 
 async function main() {
-  const tables = ["waitlistStage", "waitlistEntry", "stockMovement", "stockLot", "appointmentEvent", "appointment", "slotRule", "agendaReserve", "agendaBlock", "agenda", "holiday", "item", "patient", "professional", "specialty", "session", "user", "unit", "procedure", "reserveReason", "visitReason", "costCenter", "setting"] as const;
+  const tables = ["panelCall", "encounter", "waitlistStage", "waitlistEntry", "stockMovement", "stockLot", "appointmentEvent", "appointment", "slotRule", "agendaReserve", "agendaBlock", "agenda", "holiday", "item", "patient", "professional", "specialty", "session", "user", "unit", "procedure", "reserveReason", "visitReason", "costCenter", "setting"] as const;
   for (const t of tables) await (db[t] as unknown as { deleteMany: () => Promise<unknown> }).deleteMany();
 
   const mkUnit = (name: string, type: string, cnes: string, population?: number) => db.unit.create({ data: { name, type, cnes, population } });
   const U = { ubs1: await mkUnit("UBS Centro", "UBS", "0000101", 4200), ubs2: await mkUnit("UBS Jardim das Flores", "UBS", "0000102", 3100), pa: await mkUnit("Pronto Atendimento Municipal", "PA", "0000103"), farm: await mkUnit("Farmácia Central", "FARMACIA", "0000104"), almox: await mkUnit("Almoxarifado Central", "ALMOXARIFADO", "0000105"), cent: await mkUnit("Central de Agendamentos", "ADMIN", "0000106") };
 
   const hash = await bcrypt.hash(PASSWORD, 10);
-  const users: [string, string, string, string][] = [["admin", "Ana Administradora", "ADMIN", U.cent.id], ["gestor", "Gustavo Gestor", "GESTOR", U.cent.id], ["recepcao", "Rita Recepção", "RECEPCAO", U.ubs1.id], ["regulador", "Dr. Renato Regulador", "REGULADOR", U.cent.id], ["farmaceutico", "Fabiana Farmacêutica", "FARMACEUTICO", U.farm.id], ["medico", "Dra. Marta Médica", "MEDICO", U.ubs1.id]];
+  const users: [string, string, string, string][] = [["admin", "Ana Administradora", "ADMIN", U.cent.id], ["gestor", "Gustavo Gestor", "GESTOR", U.cent.id], ["recepcao", "Rita Recepção", "RECEPCAO", U.ubs1.id], ["regulador", "Dr. Renato Regulador", "REGULADOR", U.cent.id], ["farmaceutico", "Fabiana Farmacêutica", "FARMACEUTICO", U.farm.id], ["medico", "Dra. Marta Médica", "MEDICO", U.ubs1.id], ["enfermeiro", "Enf. Eduardo Enfermeiro", "ENFERMEIRO", U.pa.id]];
   for (const [i, [username, name, role, unitId]] of users.entries()) await db.user.create({ data: { username, name, role, unitId, passwordHash: hash, cpf: genCPF(i + 7), email: `${username}@vortex.demo` } });
 
   const specs = await Promise.all([["Clínica Geral", "225125"], ["Pediatria", "225124"], ["Cardiologia", "225120"], ["Ginecologia", "225250"], ["Nutrição", "223710"], ["Psicologia", "251510"], ["Ortopedia", "225270"]].map(([name, cbo]) => db.specialty.create({ data: { name, cbo, carenciaDays: 30, validityDays: 30 } })));
@@ -45,6 +45,14 @@ async function main() {
     }
   }
 
+  // pronto atendimento: histórico finalizado (90 dias) para os indicadores clínicos e uma fila de hoje
+  const cids = ["I10", "E11", "J06.9", "J11", "R51", "R50.9", "A09", "M54.5", "N39.0", "K29.7"];
+  for (let i = 0; i < 260; i++) {
+    const at = addDays(-Math.floor(rand() * 90)); at.setHours(7 + Math.floor(rand() * 12), Math.floor(rand() * 60)); const risk = 1 + Math.floor(rand() * 5); const wait = 5 + Math.floor(rand() * 90);
+    await db.encounter.create({ data: { patientId: pick(pats).id, type: rand() > 0.35 ? "PA" : "CONSULTA", unitId: U.pa.id, status: "FINALIZADO", arrivedAt: at, startedAt: new Date(at.getTime() + wait * 60_000), endedAt: new Date(at.getTime() + (wait + 10 + Math.floor(rand() * 30)) * 60_000), riskLevel: risk, cid: pick(cids), professionalName: pick(profNames), complaint: pick(["Febre", "Dor de cabeça", "Dor abdominal", "Tosse", "Pressão alta", "Dor lombar"]) } });
+  }
+  const queue: [number | null, number, string][] = [[null, 4, "Dor de garganta"], [3, 75, "Febre há 2 dias"], [2, 14, "Dor torácica"], [4, 80, "Torção no tornozelo"], [null, 12, "Tontura"]];
+  for (const [risk, ago, complaint] of queue) await db.encounter.create({ data: { patientId: pick(pats).id, type: "PA", unitId: U.pa.id, status: risk ? "TRIAGEM" : "AGUARDANDO", arrivedAt: new Date(Date.now() - ago * 60_000), riskLevel: risk, complaint, triagedAt: risk ? new Date(Date.now() - (ago - 3) * 60_000) : null, vitals: risk ? JSON.stringify({ pa: "130x85", fc: "88", temp: "37.8", sat: "97", dor: "4" }) : null } });
   await ensureSituations();
   // listas de espera (consultas e exames) com etapas, para os dashboards de regulação
   const situ = ["Solicitada", "Em análise", "Regulada", "Agendada"] as const;

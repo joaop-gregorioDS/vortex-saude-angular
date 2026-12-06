@@ -1,6 +1,6 @@
 # Vortex Saúde — Angular + API
 
-Sistema web de gestão em saúde pública (demonstração). Esta versão reconstrói, em **Angular 22**, um recorte de um protótipo maior: **autenticação e perfis, Pacientes, Regulação (lista de espera), Agendamento, Central de Medicamentos e Dashboards**. Todos os dados são **fictícios**; não há integração com sistemas oficiais.
+Sistema web de gestão em saúde pública (demonstração). Esta versão reconstrói, em **Angular 22**, um recorte de um protótipo maior: **autenticação e perfis, Pacientes, Regulação (lista de espera), Pronto Atendimento com painel de TV, Agendamento, Central de Medicamentos e Dashboards**. Todos os dados são **fictícios**; não há integração com sistemas oficiais.
 
 | Login e agenda | Grade de horários e agendamento |
 |---|---|
@@ -9,6 +9,8 @@ Sistema web de gestão em saúde pública (demonstração). Esta versão reconst
 | ![Medicamentos](docs/04-medicamentos.png) | ![Dashboards](docs/06-dashboards.png) |
 | **Pacientes** | **Regulação** |
 | ![Pacientes](docs/07-pacientes.png) | ![Regulação](docs/08-regulacao.png) |
+| **Pronto Atendimento** | **Painel de TV** |
+| ![Pronto Atendimento](docs/09-pronto-atendimento.png) | ![Painel de TV](docs/10-painel-tv.png) |
 
 ## Arquitetura
 
@@ -24,6 +26,10 @@ web/   Angular 22 (componentes standalone, signals, rotas lazy, formulários rea
 ## Funcionalidades
 
 **Pacientes** — busca por nome/CPF/CNS com paginação; cadastro com validação de CPF e CNS (dígitos verificadores, no cliente e no servidor); **consistência de duplicidades em tempo real** (documento repetido bloqueia; nome fonético + nascimento/mãe alerta e exige confirmação); ficha com histórico de agendamentos e listas; edição de contato; inativação com motivo (bloqueada se há agendamento futuro).
+
+**Pronto Atendimento** — recepção; classificação de risco (Manchester) com validação de sinais vitais; fila ordenada por risco e chegada, com tempo-alvo de cada cor e alerta de atraso; chamada no painel; início e finalização do atendimento (avaliação, conduta e CID-10). A tela atualiza sozinha a cada 15 s.
+
+**Painel de TV** (`/painel`, público e sem login) — tela cheia com a chamada atual, histórico, notícias rotativas e relógio; atualiza a cada 3 s, anuncia só chamadas novas com aviso sonoro e voz em português (Web Speech API, ativada por clique por causa da política de áudio dos navegadores) e mostra **apenas iniciais**, sem dados pessoais.
 
 **Regulação** — fila de espera com posição por prioridade e data, filtros, resumo por especialidade e aviso ao regulador; inscrição com bloqueio de duplicidade; linha do tempo das etapas com dias em cada uma; movimentação por situação (cancelamento exige motivo e observação); critério adicional de prioridade e ordenação pelo regulador; agendamento direto a partir da lista, com baixa automática de listas do mesmo grupo.
 
@@ -52,9 +58,9 @@ Usuários de demonstração (senha `Demo@2026`): `admin`, `gestor`, `recepcao`, 
 ## Testes
 
 ```bash
-cd api && npm test                    # 30+ grupos de regras de negócio e 6 de API HTTP
-cd web && npx ng test --watch=false   # unitários (Vitest): gráficos, sessão, interceptor e validadores de CPF/CNS
-cd web && npx playwright test         # ponta a ponta: login, pacientes, regulação, agendamento, medicamentos, dashboards
+cd api && npm test                    # 30+ grupos de regras de negócio e 7 de API HTTP
+cd web && npx ng test --watch=false   # unitários (Vitest): gráficos, sessão, interceptor, validadores de CPF/CNS e lógica do painel
+cd web && npx playwright test         # ponta a ponta: login, pacientes, regulação, pronto atendimento com painel de TV, agendamento, medicamentos, dashboards
 ```
 
 ## Observações

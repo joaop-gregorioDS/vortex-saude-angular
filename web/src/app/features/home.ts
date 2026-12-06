@@ -12,6 +12,7 @@ import { Overview } from '../core/models';
     <section class="page">
       <header class="page-head"><div><h1>Olá, {{ firstName() }}</h1><p>Resumo e atalhos dos módulos liberados para o seu perfil.</p></div></header>
       <div class="grid g3">
+        @if (auth.has('pronto')) { <a class="card" routerLink="/pronto"><h2>Pronto Atendimento</h2><p class="muted">Recepção, classificação de risco, fila por tempo-alvo e chamada no painel de TV.</p><span class="badge">Abrir</span></a> }
         @if (auth.has('pacientes')) { <a class="card" routerLink="/pacientes"><h2>Pacientes</h2><p class="muted">Cadastro único com validação de CPF/CNS e consistência de duplicidades.</p><span class="badge">Abrir</span></a> }
         @if (auth.has('regulacao')) { <a class="card" routerLink="/regulacao"><h2>Regulação</h2><p class="muted">Lista de espera por prioridade, etapas com prazo e agendamento a partir da fila.</p><span class="badge">Abrir</span></a> }
         @if (auth.has('agenda')) { <a class="card" routerLink="/agenda"><h2>Agendamento</h2><p class="muted">Agendas, horários, regras por perfil e comprovante com código de barras.</p><span class="badge">Abrir</span></a> }

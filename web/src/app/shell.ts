@@ -6,6 +6,7 @@ const NAV = [
   { module: 'inicio', label: 'Início', path: '/inicio', icon: '◧' },
   { module: 'pacientes', label: 'Pacientes', path: '/pacientes', icon: '☺' },
   { module: 'agenda', label: 'Agendamento', path: '/agenda', icon: '▦' },
+  { module: 'pronto', label: 'Pronto Atendimento', path: '/pronto', icon: '✱' },
   { module: 'regulacao', label: 'Regulação', path: '/regulacao', icon: '⇄' },
   { module: 'farmacia', label: 'Medicamentos', path: '/farmacia', icon: '✚' },
   { module: 'dashboards', label: 'Dashboards', path: '/dashboards', icon: '◔' },

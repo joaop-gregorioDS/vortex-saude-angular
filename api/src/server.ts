@@ -9,6 +9,7 @@ import { farmaciaRoutes } from "./routes/farmacia";
 import { dashboardRoutes } from "./routes/dashboards";
 import { pacienteRoutes } from "./routes/pacientes";
 import { regulacaoRoutes } from "./routes/regulacao";
+import { prontoRoutes, painelRoutes } from "./routes/pronto";
 import { z } from "zod";
 
 export function buildApp() {
@@ -31,6 +32,8 @@ export function buildApp() {
   app.register(dashboardRoutes, { prefix: "/api/dashboards" });
   app.register(pacienteRoutes, { prefix: "/api/pacientes" });
   app.register(regulacaoRoutes, { prefix: "/api/regulacao" });
+  app.register(prontoRoutes, { prefix: "/api/pronto" });
+  app.register(painelRoutes, { prefix: "/api/painel" });
   return app;
 }
 

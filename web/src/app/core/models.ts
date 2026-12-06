@@ -37,3 +37,9 @@ export interface QueueRow { id: string; position: number; patientId: string; pat
 export interface QueueDetail { id: string; patient: string; patientId: string; kind: string; destination: string; priority: number; criterion: string | null; status: string; situation: string; position: number | null; origin: string; requestedAt: string; justification: string | null; stages: { id: string; situation: string; at: string; responsible: string | null; priority: number; justification: string | null; observation: string | null; days: number }[] }
 export interface QueueSummary { total: number; bySpecialty: { name: string; n: number }[]; byProcedure: { name: string; n: number }[]; pendingForRegulator: { count: number } | null }
 export interface Situation { id: string; name: string; kind: string; limitDays: number }
+
+export interface EncounterRow { id: string; patientId: string; patient: string; age: number; status: 'AGUARDANDO' | 'TRIAGEM' | 'EM_ATENDIMENTO'; risk: number | null; riskName: string; color: string; maxWait: number | null; waitMin: number; overdue: boolean; complaint: string | null; arrivedAt: string; professional: string | null; sector: string | null }
+export interface ProntoQueue { rows: EncounterRow[]; stats: { waiting: number; inCare: number; overdue: number; avgWaitMin: number; byRisk: { risk: number; name: string; color: string; n: number }[] } }
+export interface ProntoConfig { risks: Record<string, { name: string; color: string; text: string; maxWait: number }>; panel: { sectors: string[]; title: string } }
+export interface PanelCall { id: string; initials: string; sector: string; room: string | null; calledAt: string }
+export interface PanelPublic { title: string; color: string; news: string[]; newsSeconds: number; template: string; calls: PanelCall[] }

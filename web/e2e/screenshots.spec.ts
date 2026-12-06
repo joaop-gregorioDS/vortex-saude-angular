@@ -14,5 +14,8 @@ test('capturas', async ({ page }) => {
   await page.getByRole('button', { name: 'Portaria 344' }).click(); await page.waitForSelector('table.t tbody tr'); await page.screenshot({ path: '../docs/05-portaria-344.png', fullPage: true });
   await page.goto('/pacientes'); await page.waitForSelector('table.t tbody a'); await page.screenshot({ path: '../docs/07-pacientes.png' });
   await page.goto('/regulacao'); await page.waitForSelector('table.t tbody a'); await page.screenshot({ path: '../docs/08-regulacao.png' });
+  await page.goto('/pronto'); await page.waitForSelector('button.enc'); await page.locator('button.enc').nth(1).click(); await page.screenshot({ path: '../docs/09-pronto-atendimento.png', fullPage: true });
+  const qs = await (await page.request.get('http://localhost:3333/api/pronto/fila', { headers: { authorization: `Bearer ${tok}` } })).json() as { rows: { id: string; status: string }[] }; const cl = qs.rows.find((r) => r.status === 'TRIAGEM'); if (cl) await page.request.post(`http://localhost:3333/api/pronto/${cl.id}/chamar`, { headers: { authorization: `Bearer ${tok}` }, data: { sector: 'Consultório 1', room: '1A' } });
+  await page.goto('/painel'); await page.waitForSelector('.who'); await page.waitForTimeout(500); await page.screenshot({ path: '../docs/10-painel-tv.png' });
   await page.goto('/dashboards'); await page.waitForSelector('app-chart svg'); await page.waitForTimeout(500); await page.screenshot({ path: '../docs/06-dashboards.png', fullPage: true });
 });
