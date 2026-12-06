@@ -11,7 +11,7 @@ const noon = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), 1
 const addDays = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return noon(d); };
 
 async function main() {
-  const tables = ["stockMovement", "stockLot", "appointmentEvent", "appointment", "slotRule", "agendaReserve", "agendaBlock", "agenda", "holiday", "item", "patient", "professional", "specialty", "session", "user", "unit", "procedure", "reserveReason", "visitReason", "costCenter", "setting"] as const;
+  const tables = ["waitlistStage", "waitlistEntry", "stockMovement", "stockLot", "appointmentEvent", "appointment", "slotRule", "agendaReserve", "agendaBlock", "agenda", "holiday", "item", "patient", "professional", "specialty", "session", "user", "unit", "procedure", "reserveReason", "visitReason", "costCenter", "setting"] as const;
   for (const t of tables) await (db[t] as unknown as { deleteMany: () => Promise<unknown> }).deleteMany();
 
   const mkUnit = (name: string, type: string, cnes: string, population?: number) => db.unit.create({ data: { name, type, cnes, population } });
@@ -44,14 +44,22 @@ async function main() {
     }
   }
 
+  // listas de espera (consultas e exames) com etapas, para os dashboards de regulação
+  const situ = ["Solicitada", "Em análise", "Regulada", "Agendada"] as const;
+  for (let i = 0; i < 90; i++) {
+    const exam = i % 3 === 0; const at = addDays(-Math.floor(rand() * 110)); const st = pick(["AGUARDANDO", "AGUARDANDO", "AGUARDANDO", "AGENDADO", "CANCELADO"] as const); const nSt = 1 + Math.floor(rand() * 3);
+    const e = await db.waitlistEntry.create({ data: { patientId: pick(pats).id, specialtyId: exam ? null : pick(specs).id, procedureCode: exam ? pick(["0202020380", "0202010473", "0204030153", "0211020036"]) : null, kind: exam ? "EXAME" : "CONSULTA", priority: 1 + Math.floor(rand() * 4), status: st, originUnit: pick([U.ubs1.id, U.ubs2.id]), requestedAt: at, situation: situ[Math.min(nSt - 1, 3)], updatedAt: addDays(-Math.floor(rand() * 5)) } });
+    for (let k = 0; k < nSt; k++) await db.waitlistStage.create({ data: { entryId: e.id, situation: situ[k], at: new Date(at.getTime() + k * (1 + Math.floor(rand() * 6)) * 86_400_000), responsible: "Ana Administradora", priority: e.priority } });
+  }
+
   // farmácia: itens, lotes e consumo dos últimos 60 dias
   const items: [string, string, string | null, string | null, number, boolean, string | null][] = [["Dipirona 500 mg", "Analgésicos", "dipirona", null, 200, false, null], ["Paracetamol 750 mg", "Analgésicos", "paracetamol", null, 200, false, null], ["Amoxicilina 500 mg", "Antibióticos", "amoxicilina", null, 150, false, null], ["Losartana 50 mg", "Anti-hipertensivos", "losartana", null, 300, false, null], ["Metformina 850 mg", "Antidiabéticos", "metformina", null, 300, false, null], ["Omeprazol 20 mg", "Gastroprotetores", "omeprazol", null, 120, false, null], ["Insulina NPH", "Antidiabéticos", "insulina", null, 40, false, null], ["Gaze estéril", "Materiais", null, null, 100, false, null], ["Seringa 5 mL", "Materiais", null, null, 100, false, null], ["Morfina 10 mg", "Controlados", "morfina", "A1", 20, true, "A1"], ["Diazepam 10 mg", "Controlados", "diazepam", "B1", 40, true, "B1"], ["Clonazepam 2 mg", "Controlados", "clonazepam", "B1", 40, true, "B1"]];
   const cc = await db.costCenter.create({ data: { code: "APS-01", name: "Atenção Primária", unitId: U.ubs1.id } }); void cc;
-  for (const [name, groupName, activeIngredient, , minStock, controlled, list344] of items) {
+  for (const [idx, [name, groupName, activeIngredient, , minStock, controlled, list344]] of items.entries()) {
     const kind = groupName === "Materiais" ? "MATERIAL" : "MEDICAMENTO"; const it = await db.item.create({ data: { name, kind, groupName, activeIngredient, controlled, list344, minStock } });
     const consumed: { at: Date; qty: number; patientId: string | null }[] = []; if (kind === "MEDICAMENTO") for (let d = 60; d >= 1; d -= 1 + Math.floor(rand() * 4)) consumed.push({ at: addDays(-d), qty: 2 + Math.floor(rand() * (controlled ? 4 : 14)), patientId: pick(pats).id });
     const out = consumed.reduce((s, c) => s + c.qty, 0); const initial = minStock * 3 + out; const cost = Math.round((0.4 + rand() * 6) * 100) / 100;
-    const lotF = await db.stockLot.create({ data: { itemId: it.id, unitId: U.farm.id, lot: `L${1000 + Math.floor(rand() * 8999)}`, expiry: addDays(90 + Math.floor(rand() * 500)), qty: Math.max(0, Math.round(initial * 0.6) - out), cost } });
+    const lotF = await db.stockLot.create({ data: { itemId: it.id, unitId: U.farm.id, lot: `L${1000 + Math.floor(rand() * 8999)}`, expiry: addDays(90 + Math.floor(rand() * 500)), qty: idx === 6 ? 4 : Math.max(minStock * 2, Math.round(initial * 0.6) - out), cost } });
     await db.stockLot.create({ data: { itemId: it.id, unitId: U.almox.id, lot: `A${1000 + Math.floor(rand() * 8999)}`, expiry: addDays(40 + Math.floor(rand() * 400)), qty: Math.round(initial * 0.4) + 20, cost } });
     await db.stockMovement.create({ data: { type: "ENTRADA", itemId: it.id, lotId: lotF.id, unitId: U.farm.id, qty: initial, at: addDays(-70), reason: "Compra", userName: "Seed" } });
     for (const c of consumed) await db.stockMovement.create({ data: { type: "SAIDA", itemId: it.id, lotId: lotF.id, unitId: U.farm.id, qty: c.qty, patientId: c.patientId, at: c.at, prescriptionNumber: controlled ? `NR-${Math.floor(rand() * 90000 + 10000)}` : null, userName: "Seed" } });

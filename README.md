@@ -1,0 +1,58 @@
+# Vortex Saúde — Angular + API
+
+Sistema web de gestão em saúde pública (demonstração). Esta versão reconstrói, em **Angular 22**, um recorte de 4 módulos de um protótipo maior: **autenticação e perfis, Agendamento, Central de Medicamentos e Dashboards**. Todos os dados são **fictícios**; não há integração com sistemas oficiais.
+
+| Login e agenda | Grade de horários e agendamento |
+|---|---|
+| ![Login](docs/01-login.png) | ![Grade](docs/03-grade-horarios.png) |
+| **Medicamentos** | **Dashboards** |
+| ![Medicamentos](docs/04-medicamentos.png) | ![Dashboards](docs/06-dashboards.png) |
+
+## Arquitetura
+
+```
+api/   Fastify 5 + Prisma (SQLite) + JWT (jose) + Zod
+web/   Angular 22 (componentes standalone, signals, rotas lazy, formulários reativos, Vitest, Playwright)
+```
+
+- **API REST** (`api/src/routes`): autenticação com bloqueio por tentativas, perfis por módulo (RBAC), validação de corpo com Zod e tratamento central de erros.
+- **Regras de negócio** (`api/src/lib`): independentes de framework, testadas diretamente. Concentram as regras de agenda (feriados, bloqueios, cotas, encaixes, retorno, regras por horário/perfil/origem, grupos, convênios), estoque (FEFO, competências, requisições, kits, Portaria 344) e o motor declarativo de gráficos.
+- **Angular**: `AuthService` com signals, interceptor JWT (encerra a sessão em 401), guards de rota e de módulo, serviço de API tipado, componentes de gráfico em **SVG puro** (barras, colunas, linha, pizza, indicador), toasts e busca de paciente com debounce.
+
+## Funcionalidades
+
+**Agendamento** — lista de agendas por período/unidade/especialidade; grade de horários (livre, ocupado, reservado, bloqueado); validação em tempo real com bloqueios e alertas; encaixe; cancelamento com motivo; confirmação/falta/atendido; comprovante com senha única e **código de barras Code 39**; sobras de vagas; grupos de usuários agendados na mesma data; regras por horário (turno, perfil, acesso interno/externo); histórico do usuário.
+
+**Medicamentos** — alertas de estoque mínimo e validade; dispensação com baixa FEFO e receita obrigatória para controlados; entrada de estoque; requisições entre locais com saldo no destino e atendimento parcial; sugestão de requisição de compra; **BMPO, RMNRA e livro de registro** (Portaria 344); abastecimento com dias de cobertura; competências de estoque (fechamento bloqueia movimentações).
+
+**Dashboards** — indicadores por perfil, com filtro de período e unidade, calculados no servidor.
+
+## Como executar
+
+Requisitos: Node 22+.
+
+```bash
+# API
+cd api && cp .env.example .env && npm install
+npx prisma db push && npm run seed
+npm start                      # http://localhost:3333
+
+# Web (em outro terminal)
+cd web && npm install && npm start   # http://localhost:4200 (proxy /api → 3333)
+```
+
+Usuários de demonstração (senha `Demo@2026`): `admin`, `gestor`, `recepcao`, `regulador`, `farmaceutico`, `medico`.
+
+## Testes
+
+```bash
+cd api && npm test                    # 30+ grupos de regras de negócio e 4 de API HTTP
+cd web && npx ng test --watch=false   # unitários (Vitest): gráficos, sessão e interceptor
+cd web && npx playwright test         # ponta a ponta: login, agendamento, medicamentos, dashboards
+```
+
+## Observações
+
+- Projeto de portfólio: **não é um produto homologado** nem está em uso por qualquer órgão público.
+- Os dados (município, unidades, pessoas, estoques) foram inventados para a demonstração.
+- Pontos que um produto real exigiria e que não estão aqui: refresh token/cookie httpOnly, PostgreSQL em produção, trilha de auditoria exposta na interface, integrações oficiais (e-SUS, RNDS, SIGTAP) e conformidade LGPD formal.

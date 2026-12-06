@@ -1,0 +1,16 @@
+import { test, expect, type Page } from '@playwright/test';
+
+/** Gera as imagens do README (rode com SHOTS=1). */
+test.skip(!process.env['SHOTS'], 'somente com SHOTS=1');
+const login = async (page: Page, user: string) => { await page.goto('/login'); await page.getByLabel('Usuário').fill(user); await page.getByLabel('Senha').fill('Demo@2026'); await page.getByRole('button', { name: 'Entrar' }).click(); await expect(page).toHaveURL(/\/inicio/); };
+
+test('capturas', async ({ page }) => {
+  await page.goto('/login'); await page.screenshot({ path: '../docs/01-login.png' });
+  await login(page, 'admin'); await page.goto('/agenda'); await page.waitForSelector('table.t tbody tr'); await page.screenshot({ path: '../docs/02-agendas.png' });
+  const tok = (await (await page.request.post('http://localhost:3333/api/auth/login', { data: { username: 'admin', password: 'Demo@2026' } })).json()).token as string; const list = await (await page.request.get('http://localhost:3333/api/agenda/agendas', { headers: { authorization: `Bearer ${tok}` } })).json() as { id: string; free: number; used: number; holiday: string | null }[];
+  const pick = list.find((a) => a.free > 3 && a.used > 2 && !a.holiday)!; await page.goto(`/agenda/${pick.id}`); await page.waitForSelector('.slot.LIVRE');
+  await page.locator('.slot.LIVRE').first().click(); await page.screenshot({ path: '../docs/03-grade-horarios.png', fullPage: true });
+  await page.goto('/farmacia'); await page.waitForSelector('.stat'); await page.screenshot({ path: '../docs/04-medicamentos.png', fullPage: true });
+  await page.getByRole('button', { name: 'Portaria 344' }).click(); await page.waitForSelector('table.t tbody tr'); await page.screenshot({ path: '../docs/05-portaria-344.png', fullPage: true });
+  await page.goto('/dashboards'); await page.waitForSelector('app-chart svg'); await page.waitForTimeout(500); await page.screenshot({ path: '../docs/06-dashboards.png', fullPage: true });
+});
