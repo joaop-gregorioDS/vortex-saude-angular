@@ -45,11 +45,12 @@ jobs:
         with: { node-version: 22 }
       - name: Subir os contêineres (somente leitura)
         run: |
-          printf 'JWT_SECRET=ci-secret-0123456789abcdef
-PROXY_EXTERNAL=false
-PROXY_NETWORK=appsaude-ci
-WEB_PORT=8099
-' > .env
+          {
+            echo JWT_SECRET=ci-secret-0123456789abcdef
+            echo PROXY_EXTERNAL=false
+            echo PROXY_NETWORK=appsaude-ci
+            echo WEB_PORT=8099
+          } > .env
           docker compose up -d --build
           for i in $(seq 1 60); do [ "$(docker inspect -f '{{.State.Health.Status}}' appsaude-web)" = healthy ] && break; sleep 3; done
           curl -fsS http://127.0.0.1:8099/api/health
