@@ -12,5 +12,7 @@ test('capturas', async ({ page }) => {
   await page.locator('.slot.LIVRE').first().click(); await page.screenshot({ path: '../docs/03-grade-horarios.png', fullPage: true });
   await page.goto('/farmacia'); await page.waitForSelector('.stat'); await page.screenshot({ path: '../docs/04-medicamentos.png', fullPage: true });
   await page.getByRole('button', { name: 'Portaria 344' }).click(); await page.waitForSelector('table.t tbody tr'); await page.screenshot({ path: '../docs/05-portaria-344.png', fullPage: true });
+  await page.goto('/pacientes'); await page.waitForSelector('table.t tbody a'); await page.screenshot({ path: '../docs/07-pacientes.png' });
+  await page.goto('/regulacao'); await page.waitForSelector('table.t tbody a'); await page.screenshot({ path: '../docs/08-regulacao.png' });
   await page.goto('/dashboards'); await page.waitForSelector('app-chart svg'); await page.waitForTimeout(500); await page.screenshot({ path: '../docs/06-dashboards.png', fullPage: true });
 });

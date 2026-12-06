@@ -12,6 +12,8 @@ declare module "fastify" { interface FastifyRequest { user: AuthUser } }
 export const MODULE_ROLES = {
   agenda: ["ADMIN", "GESTOR", "MEDICO", "ENFERMEIRO", "DENTISTA", "RECEPCAO", "REGULADOR"],
   farmacia: ["ADMIN", "GESTOR", "FARMACEUTICO"],
+  pacientes: ["ADMIN", "GESTOR", "MEDICO", "ENFERMEIRO", "DENTISTA", "RECEPCAO", "REGULADOR"],
+  regulacao: ["ADMIN", "GESTOR", "REGULADOR", "RECEPCAO", "MEDICO", "ENFERMEIRO"],
   dashboards: ["ADMIN", "GESTOR", "REGULADOR", "FARMACEUTICO", "MEDICO", "ENFERMEIRO"],
 } as const;
 export type ModuleKey = keyof typeof MODULE_ROLES;

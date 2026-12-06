@@ -1,12 +1,14 @@
 # Vortex Saúde — Angular + API
 
-Sistema web de gestão em saúde pública (demonstração). Esta versão reconstrói, em **Angular 22**, um recorte de 4 módulos de um protótipo maior: **autenticação e perfis, Agendamento, Central de Medicamentos e Dashboards**. Todos os dados são **fictícios**; não há integração com sistemas oficiais.
+Sistema web de gestão em saúde pública (demonstração). Esta versão reconstrói, em **Angular 22**, um recorte de um protótipo maior: **autenticação e perfis, Pacientes, Regulação (lista de espera), Agendamento, Central de Medicamentos e Dashboards**. Todos os dados são **fictícios**; não há integração com sistemas oficiais.
 
 | Login e agenda | Grade de horários e agendamento |
 |---|---|
 | ![Login](docs/01-login.png) | ![Grade](docs/03-grade-horarios.png) |
 | **Medicamentos** | **Dashboards** |
 | ![Medicamentos](docs/04-medicamentos.png) | ![Dashboards](docs/06-dashboards.png) |
+| **Pacientes** | **Regulação** |
+| ![Pacientes](docs/07-pacientes.png) | ![Regulação](docs/08-regulacao.png) |
 
 ## Arquitetura
 
@@ -20,6 +22,10 @@ web/   Angular 22 (componentes standalone, signals, rotas lazy, formulários rea
 - **Angular**: `AuthService` com signals, interceptor JWT (encerra a sessão em 401), guards de rota e de módulo, serviço de API tipado, componentes de gráfico em **SVG puro** (barras, colunas, linha, pizza, indicador), toasts e busca de paciente com debounce.
 
 ## Funcionalidades
+
+**Pacientes** — busca por nome/CPF/CNS com paginação; cadastro com validação de CPF e CNS (dígitos verificadores, no cliente e no servidor); **consistência de duplicidades em tempo real** (documento repetido bloqueia; nome fonético + nascimento/mãe alerta e exige confirmação); ficha com histórico de agendamentos e listas; edição de contato; inativação com motivo (bloqueada se há agendamento futuro).
+
+**Regulação** — fila de espera com posição por prioridade e data, filtros, resumo por especialidade e aviso ao regulador; inscrição com bloqueio de duplicidade; linha do tempo das etapas com dias em cada uma; movimentação por situação (cancelamento exige motivo e observação); critério adicional de prioridade e ordenação pelo regulador; agendamento direto a partir da lista, com baixa automática de listas do mesmo grupo.
 
 **Agendamento** — lista de agendas por período/unidade/especialidade; grade de horários (livre, ocupado, reservado, bloqueado); validação em tempo real com bloqueios e alertas; encaixe; cancelamento com motivo; confirmação/falta/atendido; comprovante com senha única e **código de barras Code 39**; sobras de vagas; grupos de usuários agendados na mesma data; regras por horário (turno, perfil, acesso interno/externo); histórico do usuário.
 
@@ -46,9 +52,9 @@ Usuários de demonstração (senha `Demo@2026`): `admin`, `gestor`, `recepcao`, 
 ## Testes
 
 ```bash
-cd api && npm test                    # 30+ grupos de regras de negócio e 4 de API HTTP
-cd web && npx ng test --watch=false   # unitários (Vitest): gráficos, sessão e interceptor
-cd web && npx playwright test         # ponta a ponta: login, agendamento, medicamentos, dashboards
+cd api && npm test                    # 30+ grupos de regras de negócio e 6 de API HTTP
+cd web && npx ng test --watch=false   # unitários (Vitest): gráficos, sessão, interceptor e validadores de CPF/CNS
+cd web && npx playwright test         # ponta a ponta: login, pacientes, regulação, agendamento, medicamentos, dashboards
 ```
 
 ## Observações

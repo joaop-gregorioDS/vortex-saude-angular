@@ -8,6 +8,8 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'inicio' },
       { path: 'inicio', loadComponent: () => import('./features/home').then((m) => m.Home), title: 'Início | Vortex Saúde' },
+      { path: 'pacientes', canActivate: [moduleGuard], data: { module: 'pacientes' }, loadChildren: () => import('./features/pacientes/pacientes.routes').then((m) => m.PACIENTES_ROUTES) },
+      { path: 'regulacao', canActivate: [moduleGuard], data: { module: 'regulacao' }, loadChildren: () => import('./features/regulacao/regulacao.routes').then((m) => m.REGULACAO_ROUTES) },
       { path: 'agenda', canActivate: [moduleGuard], data: { module: 'agenda' }, loadChildren: () => import('./features/agenda/agenda.routes').then((m) => m.AGENDA_ROUTES) },
       { path: 'farmacia', canActivate: [moduleGuard], data: { module: 'farmacia' }, loadComponent: () => import('./features/farmacia/farmacia').then((m) => m.Farmacia), title: 'Medicamentos | Vortex Saúde' },
       { path: 'dashboards', canActivate: [moduleGuard], data: { module: 'dashboards' }, loadComponent: () => import('./features/dashboards/dashboards').then((m) => m.Dashboards), title: 'Dashboards | Vortex Saúde' },

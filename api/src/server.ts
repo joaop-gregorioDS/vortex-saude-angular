@@ -7,6 +7,8 @@ import { refRoutes } from "./routes/ref";
 import { agendaRoutes } from "./routes/agenda";
 import { farmaciaRoutes } from "./routes/farmacia";
 import { dashboardRoutes } from "./routes/dashboards";
+import { pacienteRoutes } from "./routes/pacientes";
+import { regulacaoRoutes } from "./routes/regulacao";
 import { z } from "zod";
 
 export function buildApp() {
@@ -27,6 +29,8 @@ export function buildApp() {
   app.register(agendaRoutes, { prefix: "/api/agenda" });
   app.register(farmaciaRoutes, { prefix: "/api/farmacia" });
   app.register(dashboardRoutes, { prefix: "/api/dashboards" });
+  app.register(pacienteRoutes, { prefix: "/api/pacientes" });
+  app.register(regulacaoRoutes, { prefix: "/api/regulacao" });
   return app;
 }
 

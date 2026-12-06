@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import { AgendaDetail, AgendaRow, BmpoRow, ChartData, Competence, DashboardInfo, Group, Item, Leftover, Lot, Overview, PatientHit, Ref, RequisitionRow, RequisitionView, SlotRule, SupplyRow, Validation, Voucher } from './models';
+import { DupResult, PatientDetail, PatientPage, QueueDetail, QueueRow, QueueSummary, Situation, AgendaDetail, AgendaRow, BmpoRow, ChartData, Competence, DashboardInfo, Group, Item, Leftover, Lot, Overview, PatientHit, Ref, RequisitionRow, RequisitionView, SlotRule, SupplyRow, Validation, Voucher } from './models';
 
 type Q = Record<string, string | number | undefined | null>;
 const params = (q: Q = {}) => { let p = new HttpParams(); for (const [k, v] of Object.entries(q)) if (v !== undefined && v !== null && v !== '') p = p.set(k, String(v)); return p; };
@@ -55,6 +55,26 @@ export class ApiService {
   rmnra = (mes: string) => this.get<{ rows: { date: string; notification: string; patient: string; item: string; list: string; qty: number }[]; totals: { item: string; qty: number }[] }>('/farmacia/reports/rmnra', { mes });
   livro = (itemId: string, q: Q) => this.get<{ item: string; list: string; initial: number; final: number; entries: { date: string; kind: string; document: string; patient: string; entry: number; output: number; balance: number }[] }>(`/farmacia/reports/livro/${itemId}`, q);
   suggestPurchase = (unitId: string) => this.get<{ itemId: string; item: string; balance: number; min: number; qty: number }[]>('/farmacia/purchase/suggest', { unitId });
+
+  // Pacientes
+  patientList = (q: Q) => this.get<PatientPage>('/pacientes', q);
+  patient = (id: string) => this.get<PatientDetail>(`/pacientes/${id}`);
+  checkPatient = (b: unknown) => this.post<DupResult>('/pacientes/verificar', b);
+  createPatient = (b: unknown) => this.post<{ id: string }>('/pacientes', b);
+  updatePatient = (id: string, b: unknown) => firstValueFrom(this.http.put(`/api/pacientes/${id}`, b));
+  inactivatePatient = (id: string, reason: string) => this.post(`/pacientes/${id}/inativar`, { reason });
+
+  // Regulação
+  queueSummary = () => this.get<QueueSummary>('/regulacao/resumo');
+  situations = () => this.get<Situation[]>('/regulacao/situacoes');
+  queue = (q: Q) => this.get<QueueRow[]>('/regulacao/fila', q);
+  queueEntry = (id: string) => this.get<QueueDetail>(`/regulacao/fila/${id}`);
+  enroll = (b: unknown) => this.post<{ id: string; priority: number }>('/regulacao/inscricoes', b);
+  moveStage = (id: string, b: unknown) => this.post(`/regulacao/fila/${id}/etapas`, b);
+  queueAgendas = (id: string) => this.get<{ id: string; date: string; professional: string; free: number }[]>(`/regulacao/fila/${id}/agendas`);
+  scheduleEntry = (id: string, agendaId: string, time: string) => this.post<{ appointmentId: string }>(`/regulacao/fila/${id}/agendar`, { agendaId, time });
+  criteria = () => this.get<string[]>('/regulacao/criterios');
+  setCriterion = (id: string, criterion: string | null) => this.post(`/regulacao/fila/${id}/criterio`, { criterion });
 
   // Dashboards
   dashboards = () => this.get<{ dashboards: DashboardInfo[] }>('/dashboards');

@@ -1,6 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { genCPF } from "./lib/format";
+import { ensureSituations } from "./lib/waitlistCore";
 
 /** Dados 100% fictícios (município, unidades, pessoas e estoques inventados) para demonstração. */
 const db = new PrismaClient();
@@ -44,6 +45,7 @@ async function main() {
     }
   }
 
+  await ensureSituations();
   // listas de espera (consultas e exames) com etapas, para os dashboards de regulação
   const situ = ["Solicitada", "Em análise", "Regulada", "Agendada"] as const;
   for (let i = 0; i < 90; i++) {

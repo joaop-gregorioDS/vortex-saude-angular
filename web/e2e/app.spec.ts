@@ -20,8 +20,12 @@ test('agendamento: grade, validação em tempo real, agendar, comprovante e canc
   for (let i = 0; i < n && !found; i++) { await open.nth(i).click(); await page.waitForSelector('.slots'); if (await page.locator('.slot.LIVRE').count() > 2) found = true; else await page.goto('/agenda'); }
   expect(found).toBe(true);
   const slot = page.locator('.slot.LIVRE').first(); const time = (await slot.locator('b').innerText()).trim(); await slot.click(); await expect(page.getByText(`${time} selecionado`)).toBeVisible();
-  const picker = page.getByPlaceholder('Nome, CPF ou CNS…'); await picker.fill('Silva'); const hit = page.locator('.picker-list button').first(); await hit.waitFor(); const name = (await hit.innerText()).split('\n')[0]; await hit.click();
-  const agendar = page.getByRole('button', { name: 'Agendar', exact: true }); await page.waitForTimeout(1200); const ack = page.getByLabel('Estou ciente dos alertas'); if (await ack.isVisible()) await ack.check(); await expect(agendar).toBeEnabled();
+  const picker = page.getByPlaceholder('Nome, CPF ou CNS…'); const agendar = page.getByRole('button', { name: 'Agendar', exact: true }); let name = '';
+  for (let k = 0; k < 6; k++) {
+    await picker.fill('Silva'); const hits = page.locator('.picker-list button'); await hits.first().waitFor(); const hit = hits.nth(k); name = (await hit.innerText()).split(String.fromCharCode(10))[0]; await hit.click(); await page.waitForTimeout(1200);
+    if ((await page.locator('.alert-err').count()) === 0) break; await page.getByRole('button', { name: 'Trocar paciente' }).click();
+  }
+  const ack = page.getByLabel('Estou ciente dos alertas'); if (await ack.isVisible()) await ack.check(); await expect(agendar).toBeEnabled();
   await agendar.click(); await expect(page).toHaveURL(/\/agenda\/comprovante\//); const v = page.getByTestId('comprovante'); await expect(v).toContainText('Comprovante de agendamento'); await expect(v).toContainText(/Senha única [A-HJ-NP-Z2-9]{10}/); await expect(v.locator('svg rect').first()).toBeVisible();
   await page.goBack(); await expect(page.getByText(name.trim().slice(0, 8)).first()).toBeVisible();
   await page.getByRole('button', { name: 'Cancelar' }).first().click(); await page.getByLabel('Motivo do cancelamento').fill('Teste automatizado'); await page.getByRole('button', { name: 'Confirmar cancelamento' }).click(); await expect(page.getByText('Agendamento cancelado.')).toBeVisible();
