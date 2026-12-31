@@ -1,12 +1,12 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect } from '@playwright/test';
+import { login, apiToken } from './session';
 
-const login = async (page: Page, user: string) => { await page.goto('/login'); await page.getByLabel('Usuário').fill(user); await page.getByLabel('Senha').fill('Demo@2026'); await page.getByRole('button', { name: 'Entrar' }).click(); await expect(page).toHaveURL(/\/inicio/); };
 const cpf = () => { const b = Array.from({ length: 9 }, () => Math.floor(Math.random() * 10)); const dv = (n: number[]) => { let s = 0; n.forEach((x, i) => (s += x * (n.length + 1 - i))); const r = (s * 10) % 11; return r === 10 ? 0 : r; }; const d1 = dv(b); return [...b, d1, dv([...b, d1])].join(''); };
 const word = () => 'Q' + Array.from({ length: 5 }, () => 'bcdfghjklmnprstvz'[Math.floor(Math.random() * 17)]).join('');
 
 test('pronto atendimento: recepção, classificação, chamada no painel de TV (só iniciais) e atendimento', async ({ page, browser }) => {
   const first = word(), last = word(); const full = `${first} Zanzibar ${last}`; const initials = `${first[0]}. Z. ${last[0]}.`;
-  const tok = (await (await page.request.post('http://localhost:3333/api/auth/login', { data: { username: 'admin', password: 'Demo@2026' } })).json()).token as string; const auth = { authorization: `Bearer ${tok}` };
+  const tok = await apiToken(page.request, 'admin'); const auth = { authorization: `Bearer ${tok}` };
   const created = await page.request.post('http://localhost:3333/api/pacientes', { headers: auth, data: { name: full, birthDate: '1988-06-15', sex: 'F', motherName: 'Mae Zanzibar', cpf: cpf() } }); expect(created.status()).toBe(201); const pid = (await created.json()).id as string;
   try {
     await login(page, 'recepcao'); await page.goto('/pronto'); await expect(page.getByText('aguardando', { exact: true })).toBeVisible();

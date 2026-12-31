@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
+import { login } from './session';
 
-const login = async (page: Page, user: string) => { await page.goto('/login'); await page.getByLabel('Usuário').fill(user); await page.getByLabel('Senha').fill('Demo@2026'); await page.getByRole('button', { name: 'Entrar' }).click(); await expect(page).toHaveURL(/\/inicio/); };
 const cpf = () => { const b = Array.from({ length: 9 }, () => Math.floor(Math.random() * 10)); const dv = (n: number[]) => { let s = 0; n.forEach((x, i) => (s += x * (n.length + 1 - i))); const r = (s * 10) % 11; return r === 10 ? 0 : r; }; const d1 = dv(b); return [...b, d1, dv([...b, d1])].join(''); };
 const letters = () => Array.from({ length: 6 }, () => 'bcdfghjklmnpqrstvz'[Math.floor(Math.random() * 18)]).join('');
 const uniqueName = `Zeferina ${letters()} Quintana`;

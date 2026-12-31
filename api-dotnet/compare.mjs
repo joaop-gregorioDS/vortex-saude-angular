@@ -77,9 +77,12 @@ const post = (path, body, user) => same('POST', path, body, user);
 const ymd = (offset) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
 const month = ymd(0).slice(0, 7), year = Number(month.slice(0, 4));
 
+// o login não é comparado: a API .NET passou a exigir o segundo fator, que a Node não tem
 for (const user of ['admin', 'gestor', 'recepcao', 'regulador', 'farmaceutico', 'medico', 'enfermeiro']) {
-  const r = await post('/api/auth/login', { username: user, password: 'Demo@2026' }, 'ninguem');
-  tokens[user] = [r.a.json.token, r.b.json.token];
+  const credentials = { username: user, password: 'Demo@2026' };
+  const [node, net] = await Promise.all(BASES.map((base) => call(base, 'POST', '/api/auth/login', credentials)));
+  const session = await call(BASES[1], 'POST', '/api/auth/mfa', { mfaToken: net.json.mfaToken, code: net.json.demoCode });
+  tokens[user] = [node.json.token, session.json.token];
 }
 await get('/api/auth/me'); await get('/api/auth/me', 'ninguem'); await get('/api/auth/me', 'recepcao');
 await post('/api/auth/login', { username: 'admin', password: 'errada' }, 'ninguem');

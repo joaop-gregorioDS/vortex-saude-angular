@@ -13,7 +13,9 @@ describe('AuthService e interceptor', () => {
   beforeEach(() => { localStorage.clear(); TestBed.resetTestingModule(); });
 
   it('faz login, guarda a sessão e libera apenas os módulos do perfil', async () => {
-    const { auth, ctrl } = setup(); const p = auth.login('recepcao', 'x'); ctrl.expectOne('/api/auth/login').flush(session); await p;
+    const { auth, ctrl } = setup(); const first = auth.login('recepcao', 'x'); ctrl.expectOne('/api/auth/login').flush({ mfaRequired: true, mfaToken: 'passe', demoCode: '123456' }); await first;
+    expect(auth.loggedIn()).toBe(false); // a senha sozinha não abre a sessão
+    const p = auth.verify('passe', '123456'); ctrl.expectOne('/api/auth/mfa').flush(session); await p;
     expect(auth.loggedIn()).toBe(true); expect(auth.has('agenda')).toBe(true); expect(auth.has('farmacia')).toBe(false); expect(JSON.parse(localStorage.getItem('vortex.session')!).token).toBe('tok123');
   });
   it('anexa o token nas chamadas da API e não nas externas', () => {
