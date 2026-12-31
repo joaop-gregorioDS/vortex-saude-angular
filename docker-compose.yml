@@ -1,16 +1,29 @@
 # Vortex Saúde — API + Web (Nginx). Uso: cp .env.deploy.example .env && docker compose up -d --build
 name: appsaude
 services:
-  api:
-    container_name: appsaude-api
-    build: { context: ./api, dockerfile: ../deploy/api.Dockerfile }
+  db:
+    container_name: appsaude-db
+    image: postgres:17-alpine
     restart: unless-stopped
     environment:
+      POSTGRES_DB: esaude
+      POSTGRES_USER: esaude
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no arquivo .env}
+    volumes: [ "appsaude-pgdata:/var/lib/postgresql/data" ]
+    healthcheck: { test: [ "CMD-SHELL", "pg_isready -U esaude -d esaude" ], interval: 10s, timeout: 5s, retries: 10 }
+    networks: [ internal ]
+    mem_limit: 256m
+  api:
+    container_name: appsaude-api
+    build: { context: ./api-dotnet, dockerfile: ../deploy/api.Dockerfile }
+    restart: unless-stopped
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      ConnectionStrings__Saude: "Host=db;Database=esaude;Username=esaude;Password=${POSTGRES_PASSWORD}"
       JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no arquivo .env}
       READ_ONLY: ${READ_ONLY:-true}
       CORS_ORIGIN: ${CORS_ORIGIN:-https://labs-appsaude.vortexsoftware.tech}
       SEED_ON_START: ${SEED_ON_START:-true}
-    volumes: [ "appsaude-data:/data" ]
     networks: [ internal ]
     mem_limit: 512m
   web:
@@ -23,7 +36,7 @@ services:
     networks: [ internal, proxy ]
     mem_limit: 128m
 volumes:
-  appsaude-data:
+  appsaude-pgdata:
 networks:
   internal:
   # Rede onde já estão o Caddy e o cloudflared do homelab (crie-a ou ajuste o nome em PROXY_NETWORK).

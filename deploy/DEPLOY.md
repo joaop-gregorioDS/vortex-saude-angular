@@ -3,7 +3,7 @@
 Endereço previsto: **https://labs-appsaude.vortexsoftware.tech** — ambiente de demonstração **somente leitura**, atrás do **Cloudflare Access**.
 
 ```
-Navegador → Cloudflare (HTTPS + Access) → cloudflared (túnel) → [Caddy] → appsaude-web (Nginx) → appsaude-api (Fastify) → volume SQLite
+Navegador → Cloudflare (HTTPS + Access) → cloudflared (túnel) → [Caddy] → appsaude-web (Nginx) → appsaude-api (ASP.NET Core) → appsaude-db (PostgreSQL)
 ```
 
 A API não é publicada: só o Nginx (`appsaude-web`) fica acessível, e o Nginx encaminha `/api` pela rede interna do Docker. O navegador enxerga uma única origem, então não há CORS.
@@ -14,15 +14,20 @@ A API não é publicada: só o Nginx (`appsaude-web`) fica acessível, e o Nginx
 git clone https://github.com/joaop-gregorioDS/vortex-saude-angular.git && cd vortex-saude-angular
 cp .env.deploy.example .env
 sed -i "s/^JWT_SECRET=.*/JWT_SECRET=$(openssl rand -hex 32)/" .env
+sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 24)/" .env
 docker network ls                                         # descubra a rede onde estão o Caddy e o cloudflared
 # ajuste PROXY_NETWORK no .env para o nome dessa rede (padrão: proxy)
 docker compose up -d --build
-docker compose ps                                         # api e web devem ficar "healthy"
+docker compose ps                                         # db, api e web devem ficar "healthy"
 ```
 
 - `READ_ONLY=true` (padrão): login e consultas liberados; qualquer criação, alteração ou cancelamento recebe `403`. As validações em tempo real dos formulários continuam funcionando, e o aviso de demonstração aparece no topo da aplicação.
 - A porta `8099` é publicada **apenas em 127.0.0.1** (para testes no próprio servidor). Mude com `WEB_PORT` se estiver ocupada.
-- Na primeira subida a API cria o esquema e carrega os dados fictícios (`/data/.seeded` evita repetir).
+- Na primeira subida a API cria o esquema e carrega os dados fictícios (só quando o banco não tem usuários).
+
+### Quem já tinha a versão Node.js/SQLite
+
+Acrescente `POSTGRES_PASSWORD` ao `.env` antes de atualizar e rode `./deploy/update.sh`. O banco novo recebe os dados fictícios na primeira subida; o volume antigo `appsaude_appsaude-data` deixa de ser usado e pode ser removido depois, se não houver nada a guardar.
 
 ## 2. Expor pelo Cloudflare Tunnel
 
@@ -61,7 +66,7 @@ Monitor **HTTP(s)** em `http://appsaude-web/healthz` (pela rede Docker) ou `http
 ./deploy/reset-demo.sh    # volta o banco de demonstração ao estado inicial
 docker compose logs -f api
 # backup do banco (opcional):
-docker run --rm -v appsaude_appsaude-data:/data -v "$PWD":/b alpine tar czf /b/appsaude-data.tgz -C / data
+docker compose exec -T db pg_dump -U esaude esaude | gzip > appsaude.sql.gz
 ```
 
 ## 6. Testar o ambiente publicado

@@ -1,12 +1,13 @@
 {
   "name": "vortex-saude",
   "private": true,
-  "description": "Vortex Saúde — API (Fastify + Prisma) e web (Angular). Dados fictícios, projeto de portfólio.",
+  "description": "Vortex Saúde — API (ASP.NET Core + PostgreSQL) e web (Angular). Dados fictícios, projeto de portfólio.",
   "scripts": {
-    "setup": "npm --prefix api install && npm --prefix web install && npm --prefix api run db:push && npm --prefix api run seed",
-    "dev:api": "npm --prefix api start",
+    "setup": "npm --prefix web install && dotnet build api-dotnet/VortexSaude.Api",
+    "dev:api": "dotnet run --project api-dotnet/VortexSaude.Api",
     "dev:web": "npm --prefix web start",
     "test:api": "npm --prefix api test",
+    "seed": "dotnet run --project api-dotnet/VortexSaude.Api -- seed",
     "test:web": "npm --prefix web exec ng test -- --watch=false",
     "test:e2e": "npm --prefix web exec playwright test",
     "build:web": "npm --prefix web run build"
