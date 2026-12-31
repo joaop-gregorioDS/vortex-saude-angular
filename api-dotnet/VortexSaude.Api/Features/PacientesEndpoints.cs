@@ -9,25 +9,40 @@ namespace VortexSaude.Api.Features;
 /// <summary>Cadastro de pacientes: busca, ficha com histórico, validação de CPF/CNS e consistência de duplicidades.</summary>
 public static class PacientesEndpoints
 {
-    public sealed record PatientBody(string? Name, string? BirthDate, string? Sex, string? MotherName, string? Cpf, string? Cns, string? Rg, string? SocialName,
-        string? Phone, string? Email, string? Cep, string? Street, string? Number, string? District, string? City, string? Uf, bool? ConfirmDuplicate);
-    public sealed record ContactBody(string? Phone, string? Email, string? Cep, string? Street, string? Number, string? District, string? City, string? Uf, string? SocialName, string? Observations);
-    public sealed record InactivateBody(string? Reason);
+    private sealed record PatientBody(string Name, string BirthDate, string Sex, string MotherName, string? Cpf, string? Cns, string? Rg, string? SocialName,
+        string? Phone, string? Email, string? Cep, string? Street, string? Number, string? District, string? City, string? Uf, bool ConfirmDuplicate);
 
     private sealed record Hard(string Id, string Name, string Field);
     private sealed record Soft(string Id, string Name, DateTime BirthDate, string MotherName, string? Cpf, string? Cns);
     private sealed record Duplicates(List<Hard> Hard, List<Soft> Soft);
 
-    private static bool EmailOk(string? email) => string.IsNullOrEmpty(email) || (MailAddress.TryCreate(email, out var a) && a.Address == email && email.Split('@')[^1].Contains('.'));
-
-    private static Validation Identity(PatientBody b)
+    private static void CheckEmail(Input b, string? email)
     {
-        var name = (b.Name ?? "").Trim();
-        return new Validation()
-            .Check(name.Length >= 3, "name", "Informe o nome completo.")
-            .Check(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length >= 2, "name", "Informe o nome completo (nome e sobrenome).")
-            .Check(Format.Noon(b.BirthDate) is not null, "birthDate", "Data de nascimento inválida.")
-            .Check((b.MotherName ?? "").Trim().Length >= 3, "motherName", "Informe o nome da mãe.");
+        if (!string.IsNullOrEmpty(email) && !(MailAddress.TryCreate(email, out var a) && a.Address == email && email.Split('@')[^1].Contains('.')))
+            b.Fail("email", "E-mail inválido.");
+    }
+
+    /// <summary>Ficha do paciente; com identityOnly valida só os campos usados na busca de duplicidades.</summary>
+    private static async Task<(PatientBody? Body, IResult? Invalid)> ReadAsync(HttpContext http, bool identityOnly = false)
+    {
+        var b = await Input.ReadAsync(http);
+        var name = b.Str("name", required: true, trim: true, min: 3, minMessage: "Informe o nome completo.");
+        if (name is not null && name.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length < 2) b.Fail("name", "Informe o nome completo (nome e sobrenome).");
+        var birth = b.Matching("birthDate", @"^\d{4}-\d{2}-\d{2}$", "Data de nascimento inválida.", required: true);
+        var sex = identityOnly ? null : b.OneOf("sex", ["M", "F"], required: true, message: "Informe o sexo (M ou F).");
+        var mother = b.Str("motherName", required: true, trim: true, min: 3, minMessage: "Informe o nome da mãe.");
+        var (cpf, cns, rg) = (b.Str("cpf"), b.Str("cns"), b.Str("rg"));
+        string? socialName = null, phone = null, email = null, cep = null, street = null, number = null, district = null, city = null, uf = null;
+        var confirm = false;
+        if (!identityOnly)
+        {
+            (socialName, phone, email) = (b.Str("socialName"), b.Str("phone"), b.Str("email"));
+            CheckEmail(b, email);
+            (cep, street, number, district, city, uf) = (b.Str("cep"), b.Str("street"), b.Str("number"), b.Str("district"), b.Str("city"), b.Str("uf", max: 2));
+            confirm = b.Bool("confirmDuplicate") ?? false;
+        }
+        return b.Result is { } invalid ? (null, invalid)
+            : (new(name!, birth!, sex ?? "", mother!, cpf, cns, rg, socialName, phone, email, cep, street, number, district, city, uf, confirm), null);
     }
 
     private static async Task<Duplicates> FindDuplicates(SaudeDb db, string name, DateTime birth, string motherName, string? cpf, string? rg, string? cns)
@@ -49,11 +64,12 @@ public static class PacientesEndpoints
     {
         var group = app.MapGroup("/api/pacientes").RequireSession("pacientes");
 
-        group.MapGet("/", async (string? q, int? page, int? size, SaudeDb db) =>
+        group.MapGet("/", async (HttpContext http, SaudeDb db) =>
         {
-            var (p, s) = (page ?? 1, size ?? 15);
-            var invalid = new Validation().Check(p >= 1, "page", "Mínimo 1.").Check(s is >= 5 and <= 50, "size", "Entre 5 e 50.").Result;
-            if (invalid is not null) return invalid;
+            var input = Input.Query(http);
+            var q = input.Str("q");
+            var (p, s) = (input.Coerce("page", min: 1) ?? 1, input.Coerce("size", min: 5, max: 50) ?? 15);
+            if (input.Result is { } invalid) return invalid;
             var term = (q ?? "").Trim();
             var digits = Format.OnlyDigits(term);
             var byDocument = digits.Length >= 3;
@@ -98,38 +114,36 @@ public static class PacientesEndpoints
             return Results.Ok(result);
         });
 
-        group.MapPost("/verificar", async (PatientBody b, SaudeDb db) =>
+        group.MapPost("/verificar", async (HttpContext http, SaudeDb db) =>
         {
-            if (Identity(b).Result is { } invalid) return invalid;
-            var found = await FindDuplicates(db, b.Name!.Trim(), Format.Noon(b.BirthDate)!.Value, b.MotherName!.Trim(), Format.Digits(b.Cpf), b.Rg, Format.Digits(b.Cns));
-            return Results.Ok(found);
+            var (b, invalid) = await ReadAsync(http, identityOnly: true);
+            if (b is null) return invalid!;
+            if (Format.Noon(b.BirthDate) is not { } birth) return ApiError.Invalid("Data de nascimento inválida.");
+            return Results.Ok(await FindDuplicates(db, b.Name, birth, b.MotherName, Format.Digits(b.Cpf), b.Rg, Format.Digits(b.Cns)));
         });
 
-        group.MapPost("/", async (PatientBody b, SaudeDb db, HttpContext http) =>
+        group.MapPost("/", async (SaudeDb db, HttpContext http) =>
         {
-            var invalid = Identity(b).Check(b.Sex is "M" or "F", "sex", "Informe o sexo (M ou F).").Check(EmailOk(b.Email), "email", "E-mail inválido.")
-                .Check((b.Uf?.Length ?? 0) <= 2, "uf", "Máximo de 2 caracteres.").Result;
-            if (invalid is not null) return invalid;
+            var (b, invalid) = await ReadAsync(http);
+            if (b is null) return invalid!;
             var cpf = Format.OnlyDigits(b.Cpf);
             var cns = Format.OnlyDigits(b.Cns);
-            var birth = Format.Noon(b.BirthDate)!.Value;
-            if (birth > Format.Now) return ApiError.Invalid("Data de nascimento inválida.");
+            if (Format.Noon(b.BirthDate) is not { } birth || birth > Format.Now) return ApiError.Invalid("Data de nascimento inválida.");
             if (cpf.Length > 0 && !Format.ValidCpf(cpf)) return ApiError.Invalid("CPF inválido.");
             if (cns.Length > 0 && !Format.ValidCns(cns)) return ApiError.Invalid("CNS inválido.");
             if (cpf.Length == 0 && cns.Length == 0) return ApiError.Invalid("Informe o CPF ou o CNS do paciente.");
 
-            var name = b.Name!.Trim();
-            var mother = b.MotherName!.Trim();
+            var (name, mother) = (b.Name, b.MotherName);
             var dup = await FindDuplicates(db, name, birth, mother, Format.Blank(cpf), b.Rg, Format.Blank(cns));
             if (dup.Hard.Count > 0)
                 return Results.Json(new { error = $"Documento já cadastrado para {string.Join(", ", dup.Hard.Select(h => $"{h.Name} ({h.Field})"))}.", duplicates = dup }, statusCode: 409);
-            if (dup.Soft.Count > 0 && b.ConfirmDuplicate != true)
+            if (dup.Soft.Count > 0 && !b.ConfirmDuplicate)
                 return Results.Json(new { error = "Há cadastros parecidos (mesmo nome fonético e nascimento/mãe). Confirme se é outra pessoa.", duplicates = dup, needsConfirmation = true }, statusCode: 409);
 
             var patient = new Patient
             {
                 Id = SaudeDb.NewId(), Name = name, NameKey = Format.PhoneticKey(name), SocialName = Format.Blank(b.SocialName), UseSocial = !string.IsNullOrEmpty(b.SocialName),
-                BirthDate = birth, Sex = b.Sex!, MotherName = mother, Cpf = Format.Blank(cpf), Cns = Format.Blank(cns), Rg = Format.Blank(b.Rg), Phone = Format.Digits(b.Phone),
+                BirthDate = birth, Sex = b.Sex, MotherName = mother, Cpf = Format.Blank(cpf), Cns = Format.Blank(cns), Rg = Format.Blank(b.Rg), Phone = Format.Digits(b.Phone),
                 Email = Format.Blank(b.Email), Cep = Format.Digits(b.Cep), Street = Format.Blank(b.Street), Number = Format.Blank(b.Number), District = Format.Blank(b.District),
                 City = Format.Blank(b.City), Uf = Format.Blank(b.Uf?.ToUpperInvariant()), Active = true, CreatedAt = Format.Now,
             };
@@ -142,27 +156,32 @@ public static class PacientesEndpoints
             return Results.Json(new { patient.Id }, statusCode: 201);
         });
 
-        group.MapPut("/{id}", async (string id, ContactBody b, SaudeDb db, HttpContext http) =>
+        group.MapPut("/{id}", async (string id, SaudeDb db, HttpContext http) =>
         {
-            var invalid = new Validation().Check(EmailOk(b.Email), "email", "E-mail inválido.").Check((b.Uf?.Length ?? 0) <= 2, "uf", "Máximo de 2 caracteres.").Result;
-            if (invalid is not null) return invalid;
+            var b = await Input.ReadAsync(http);
+            var (phone, email) = (b.Str("phone"), b.Str("email"));
+            CheckEmail(b, email);
+            var (cep, street, number, district, city, uf) = (b.Str("cep"), b.Str("street"), b.Str("number"), b.Str("district"), b.Str("city"), b.Str("uf", max: 2));
+            var (socialName, observations) = (b.Str("socialName"), b.Str("observations"));
+            if (b.Result is { } invalid) return invalid;
             var p = await db.Patients.FirstOrDefaultAsync(x => x.Id == id);
             if (p is null) return ApiError.NotFound("Paciente não encontrado.");
             var before = db.Scalars(p);
             before.Remove("photo");
-            p.Phone = Format.Digits(b.Phone); p.Email = Format.Blank(b.Email); p.Cep = Format.Digits(b.Cep); p.Street = Format.Blank(b.Street);
-            p.Number = Format.Blank(b.Number); p.District = Format.Blank(b.District); p.City = Format.Blank(b.City); p.Uf = Format.Blank(b.Uf?.ToUpperInvariant());
-            p.SocialName = Format.Blank(b.SocialName); p.UseSocial = !string.IsNullOrEmpty(b.SocialName); p.Observations = Format.Blank(b.Observations);
+            p.Phone = Format.Digits(phone); p.Email = Format.Blank(email); p.Cep = Format.Digits(cep); p.Street = Format.Blank(street);
+            p.Number = Format.Blank(number); p.District = Format.Blank(district); p.City = Format.Blank(city); p.Uf = Format.Blank(uf?.ToUpperInvariant());
+            p.SocialName = Format.Blank(socialName); p.UseSocial = !string.IsNullOrEmpty(socialName); p.Observations = Format.Blank(observations);
             await db.SaveChangesAsync();
             var user = http.CurrentUser();
             await db.WriteAsync(user.Id, user.Name, "Patient", id, "UPDATE", before, new { p.Phone, p.Email, p.Cep, p.Street, p.Number, p.District, p.City, p.Uf, p.SocialName, p.UseSocial, p.Observations });
             return Results.Ok(new { ok = true });
         });
 
-        group.MapPost("/{id}/inativar", async (string id, InactivateBody b, SaudeDb db, HttpContext http) =>
+        group.MapPost("/{id}/inativar", async (string id, SaudeDb db, HttpContext http) =>
         {
-            var reason = (b.Reason ?? "").Trim();
-            if (new Validation().Check(reason.Length >= 3, "reason", "Informe o motivo da inativação.").Result is { } invalid) return invalid;
+            var b = await Input.ReadAsync(http);
+            var reason = b.Str("reason", required: true, trim: true, min: 3, minMessage: "Informe o motivo da inativação.");
+            if (b.Result is { } invalid) return invalid;
             var p = await db.Patients.FirstOrDefaultAsync(x => x.Id == id);
             if (p is null || !p.Active) return ApiError.NotFound("Paciente não encontrado ou já inativo.");
             var now = Format.Now;

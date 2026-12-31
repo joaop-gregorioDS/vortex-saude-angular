@@ -7,23 +7,22 @@ namespace VortexSaude.Api.Features;
 public static class AuthEndpoints
 {
     private const int MaxAttempts = 5, LockMinutes = 5;
-    public sealed record Login(string? Username, string? Password);
 
     public static void MapAuth(this IEndpointRouteBuilder app)
     {
-        app.MapPost("/api/auth/login", async (Login body, SaudeDb db, Tokens tokens) =>
+        app.MapPost("/api/auth/login", async (HttpContext http, SaudeDb db, Tokens tokens) =>
         {
-            var invalid = new Validation()
-                .Check(!string.IsNullOrEmpty(body.Username), "username", "Required")
-                .Check(!string.IsNullOrEmpty(body.Password), "password", "Required").Result;
-            if (invalid is not null) return invalid;
+            var body = await Input.ReadAsync(http);
+            var name = body.Str("username", required: true, min: 1);
+            var password = body.Str("password", required: true, min: 1);
+            if (body.Result is { } invalid) return invalid;
 
-            var username = body.Username!.Trim().ToLowerInvariant();
+            var username = name!.Trim().ToLowerInvariant();
             var u = await db.Users.FirstOrDefaultAsync(x => x.Username == username);
             if (u is null || !u.Active) return ApiError.Of(401, "Usuário ou senha inválidos.");
             if (u.LockedUntil is { } until && until > Format.Now)
                 return ApiError.Of(423, $"Conta bloqueada por tentativas inválidas. Tente novamente após {until:HH:mm:ss}.");
-            if (!BCrypt.Net.BCrypt.Verify(body.Password, u.PasswordHash))
+            if (!BCrypt.Net.BCrypt.Verify(password, u.PasswordHash))
             {
                 var attempt = u.FailedAttempts + 1;
                 if (attempt >= MaxAttempts) { u.FailedAttempts = 0; u.LockedUntil = Format.Now.AddMinutes(LockMinutes); }

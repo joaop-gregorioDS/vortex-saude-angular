@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using VortexSaude.Api.Common;
 using VortexSaude.Api.Data;
+using VortexSaude.Api.Domain;
 using VortexSaude.Api.Features;
 
 namespace VortexSaude.Api;
@@ -60,6 +61,21 @@ public static class Server
         app.MapAuth();
         app.MapRef();
         app.MapPacientes();
+        app.MapAgenda();
+        app.MapFarmacia();
+        app.MapDashboards();
+        app.MapRegulacao();
+        app.MapPronto();
+
+        // Prepara o banco: esquema, dados fictícios na primeira subida (ou `seed` para recarregar) e situações da fila.
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<SaudeDb>();
+            await db.Database.EnsureCreatedAsync();
+            if (args.Contains("seed") || (config["SEED_ON_START"] == "true" && !await db.Users.AnyAsync())) await Seed.RunAsync(db);
+            if (args.Contains("seed")) return;
+            await Waitlist.EnsureSituationsAsync(db);
+        }
 
         await app.RunAsync();
     }

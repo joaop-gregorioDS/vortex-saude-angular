@@ -15,12 +15,13 @@ Sistema web de gestão em saúde pública (demonstração). Esta versão reconst
 ## Arquitetura
 
 ```
-api/   Fastify 5 + Prisma (SQLite) + JWT (jose) + Zod
+api-dotnet/  ASP.NET Core 10 (minimal APIs) + EF Core + PostgreSQL + JWT
+api/         versão anterior em Node.js (Fastify + Prisma), mantida como referência de comportamento
 web/   Angular 22 (componentes standalone, signals, rotas lazy, formulários reativos, Vitest, Playwright)
 ```
 
-- **API REST** (`api/src/routes`): autenticação com bloqueio por tentativas, perfis por módulo (RBAC), validação de corpo com Zod e tratamento central de erros.
-- **Regras de negócio** (`api/src/lib`): independentes de framework, testadas diretamente. Concentram as regras de agenda (feriados, bloqueios, cotas, encaixes, retorno, regras por horário/perfil/origem, grupos, convênios), estoque (FEFO, competências, requisições, kits, Portaria 344) e o motor declarativo de gráficos.
+- **API REST** (`api-dotnet/VortexSaude.Api/Features`): autenticação com bloqueio por tentativas, perfis por módulo (RBAC), validação de corpo e tratamento central de erros.
+- **Regras de negócio** (`api-dotnet/VortexSaude.Api/Domain`): separadas dos endpoints. Concentram as regras de agenda (feriados, bloqueios, cotas, encaixes, retorno, regras por horário/perfil/origem, grupos, convênios), estoque (FEFO, competências, requisições, kits, Portaria 344) e o motor declarativo de gráficos.
 - **Angular**: `AuthService` com signals, interceptor JWT (encerra a sessão em 401), guards de rota e de módulo, serviço de API tipado, componentes de gráfico em **SVG puro** (barras, colunas, linha, pizza, indicador), toasts e busca de paciente com debounce.
 
 ## Funcionalidades
@@ -41,32 +42,39 @@ web/   Angular 22 (componentes standalone, signals, rotas lazy, formulários rea
 
 ## Como executar
 
-Requisitos: Node 22+.
+Requisitos: .NET 10 SDK, Node 22+ (para o Angular) e Docker (ou um PostgreSQL local).
 
 ```bash
-# API
-cd api && cp .env.example .env && npm install
-npx prisma db push && npm run seed
-npm start                      # http://localhost:3333
+# Banco
+docker run -d --name vortex-saude-db -p 127.0.0.1:5432:5432 -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=esaude postgres:17-alpine
+
+# API (cria o esquema e carrega os dados fictícios na primeira vez)
+dotnet run --project api-dotnet/VortexSaude.Api --urls http://localhost:3333
 
 # Web (em outro terminal)
 cd web && npm install && npm start   # http://localhost:4200 (proxy /api → 3333)
 ```
 
+Para recarregar os dados de demonstração: `dotnet run --project api-dotnet/VortexSaude.Api -- seed`. Outra conexão: variável `ConnectionStrings__Saude`.
+
 Usuários de demonstração (senha `Demo@2026`): `admin`, `gestor`, `recepcao`, `regulador`, `farmaceutico`, `medico`.
 
 ## Publicação (Docker)
 
-`docker-compose.yml` sobe a API e o Angular (Nginx) com banco em volume, modo **somente leitura** opcional (`READ_ONLY=true`) e `JWT_SECRET` obrigatório. O guia para publicar atrás de Cloudflare Tunnel + Cloudflare Access está em [`deploy/DEPLOY.md`](deploy/DEPLOY.md).
+`docker-compose.yml` sobe o PostgreSQL, a API e o Angular (Nginx) com o banco em volume, modo **somente leitura** opcional (`READ_ONLY=true`) e `JWT_SECRET` e `POSTGRES_PASSWORD` obrigatórios. O guia para publicar atrás de Cloudflare Tunnel + Cloudflare Access está em [`deploy/DEPLOY.md`](deploy/DEPLOY.md).
 
 ## Testes
 
 ```bash
-cd api && npm test                    # 30+ grupos de regras de negócio e 7 de API HTTP
+cd api && npm test                    # versão Node: 30+ grupos de regras de negócio e 7 de API HTTP
 cd web && npx ng test --watch=false   # unitários (Vitest): gráficos, sessão, interceptor, validadores de CPF/CNS e lógica do painel
 cd web && DEPLOY_URL=http://127.0.0.1:8099 npm run test:deploy   # contra os contêineres (docker compose up)
 cd web && npx playwright test         # ponta a ponta: login, pacientes, regulação, pronto atendimento com painel de TV, agendamento, medicamentos, dashboards
 ```
+
+### Equivalência com a versão anterior
+
+`api-dotnet/compare.mjs` executa a mesma sequência de leituras e escritas nas duas APIs, cada uma sobre um clone do mesmo banco (seed + `api-dotnet/compare-fixtures.sql`), e compara status e corpo. A única diferença intencional é a busca por nome, que na .NET ignora maiúsculas (como acontecia com o SQLite).
 
 ## Licença
 
@@ -76,4 +84,4 @@ MIT — veja [LICENSE](LICENSE).
 
 - Projeto de portfólio: **não é um produto homologado** nem está em uso por qualquer órgão público.
 - Os dados (município, unidades, pessoas, estoques) foram inventados para a demonstração.
-- Pontos que um produto real exigiria e que não estão aqui: refresh token/cookie httpOnly, PostgreSQL em produção, trilha de auditoria exposta na interface, integrações oficiais (e-SUS, RNDS, SIGTAP) e conformidade LGPD formal.
+- Pontos que um produto real exigiria e que não estão aqui: refresh token/cookie httpOnly, trilha de auditoria exposta na interface, integrações oficiais (e-SUS, RNDS, SIGTAP) e conformidade LGPD formal.

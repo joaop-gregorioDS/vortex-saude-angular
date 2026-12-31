@@ -1,0 +1,2943 @@
+{
+ "groups": [
+  {
+   "id": "agenda",
+   "title": "Agendamentos e movimentações",
+   "menu": "Regulação e agendamento"
+  },
+  {
+   "id": "financeiro",
+   "title": "Agendamentos: quantidades e valores",
+   "menu": "Regulação e agendamento"
+  },
+  {
+   "id": "absenteismo",
+   "title": "Absenteísmo",
+   "menu": "Regulação e agendamento"
+  },
+  {
+   "id": "clinicos",
+   "title": "Indicadores clínicos e atendimentos",
+   "menu": "Atendimento"
+  },
+  {
+   "id": "farmacia",
+   "title": "Assistência farmacêutica",
+   "menu": "Insumos"
+  },
+  {
+   "id": "vacinas",
+   "title": "Vacinação",
+   "menu": "Saúde coletiva"
+  },
+  {
+   "id": "populacional",
+   "title": "Indicadores populacionais",
+   "menu": "Saúde coletiva"
+  },
+  {
+   "id": "exames",
+   "title": "Indicadores dos exames realizados",
+   "menu": "Atendimento"
+  },
+  {
+   "id": "faturamento",
+   "title": "Faturamento de prestadores",
+   "menu": "Regulação e agendamento"
+  },
+  {
+   "id": "operadores",
+   "title": "Monitoramento de operadores",
+   "menu": "Administração"
+  }
+ ],
+ "access": {
+  "agenda": [
+   "ADMIN",
+   "GESTOR",
+   "REGULADOR"
+  ],
+  "financeiro": [
+   "ADMIN",
+   "GESTOR"
+  ],
+  "absenteismo": [
+   "ADMIN",
+   "GESTOR",
+   "REGULADOR"
+  ],
+  "clinicos": [
+   "ADMIN",
+   "GESTOR",
+   "MEDICO",
+   "ENFERMEIRO"
+  ],
+  "farmacia": [
+   "ADMIN",
+   "GESTOR",
+   "FARMACEUTICO"
+  ],
+  "vacinas": [
+   "ADMIN",
+   "GESTOR",
+   "ENFERMEIRO"
+  ],
+  "populacional": [
+   "ADMIN",
+   "GESTOR"
+  ],
+  "operadores": [
+   "ADMIN"
+  ],
+  "exames": [
+   "ADMIN",
+   "GESTOR",
+   "MEDICO",
+   "ENFERMEIRO"
+  ],
+  "faturamento": [
+   "ADMIN",
+   "GESTOR"
+  ]
+ },
+ "specs": [
+  {
+   "id": "ag-ym-consultas",
+   "dash": "agenda",
+   "title": "Agendamentos de consultas por anos e meses",
+   "source": "agend",
+   "groupBy": [
+    "ym"
+   ],
+   "kind": "line",
+   "req": [
+    1322
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "rowFilter": "consultaValida",
+   "drill": [
+    "specialty",
+    "unit",
+    "professional",
+    "sex",
+    "status"
+   ]
+  },
+  {
+   "id": "ag-origem",
+   "dash": "agenda",
+   "title": "Agendamentos por unidade de origem",
+   "source": "agend",
+   "groupBy": [
+    "origin"
+   ],
+   "kind": "bars",
+   "req": [
+    1324
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "rowFilter": "valido"
+  },
+  {
+   "id": "ag-unidade",
+   "dash": "agenda",
+   "title": "Agendamentos por unidade de saúde",
+   "source": "agend",
+   "groupBy": [
+    "unit"
+   ],
+   "kind": "bars",
+   "req": [
+    1325
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "rowFilter": "valido"
+  },
+  {
+   "id": "fila-esp-aguardando",
+   "dash": "agenda",
+   "title": "Especialidades aguardando atendimento",
+   "source": "fila",
+   "groupBy": [
+    "specialty"
+   ],
+   "kind": "bars",
+   "req": [
+    1326
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "rowFilter": "consultaAberta"
+  },
+  {
+   "id": "fila-esp-mais",
+   "dash": "agenda",
+   "title": "Especialidades com mais usuários aguardando atendimento",
+   "source": "fila",
+   "groupBy": [
+    "specialty"
+   ],
+   "kind": "bars",
+   "req": [
+    1327
+   ],
+   "measures": [
+    {
+     "name": "Usuários distintos",
+     "fn": "distinct"
+    }
+   ],
+   "rowFilter": "consultaAberta",
+   "top": 8
+  },
+  {
+   "id": "fila-exame-prio",
+   "dash": "agenda",
+   "title": "Exames aguardando atendimento por prioridades",
+   "source": "fila",
+   "groupBy": [
+    "priority"
+   ],
+   "kind": "columns",
+   "req": [
+    1330
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "rowFilter": "exameAberta"
+  },
+  {
+   "id": "fila-exame-mais",
+   "dash": "agenda",
+   "title": "Exames com mais usuários aguardando atendimento",
+   "source": "fila",
+   "groupBy": [
+    "procedure"
+   ],
+   "kind": "bars",
+   "req": [
+    1331
+   ],
+   "measures": [
+    {
+     "name": "Usuários distintos",
+     "fn": "distinct"
+    }
+   ],
+   "rowFilter": "exameAberta"
+  },
+  {
+   "id": "fila-exame-proc",
+   "dash": "agenda",
+   "title": "Exames e procedimentos aguardando atendimento da lista de espera",
+   "source": "fila",
+   "groupBy": [
+    "procedure"
+   ],
+   "kind": "bars",
+   "req": [
+    1332
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "rowFilter": "naoConsulta"
+  },
+  {
+   "id": "perm-situacao",
+   "dash": "agenda",
+   "title": "Média de permanência por situação",
+   "source": "fila",
+   "groupBy": [
+    "situation"
+   ],
+   "kind": "bars",
+   "req": [
+    1334,
+    1340
+   ],
+   "measures": [
+    {
+     "name": "Dias",
+     "fn": "avg",
+     "f": "days"
+    }
+   ],
+   "unit": " d"
+  },
+  {
+   "id": "perm-exame-situacao",
+   "dash": "agenda",
+   "title": "Média de permanência dos exames por situação",
+   "source": "fila",
+   "groupBy": [
+    "situation"
+   ],
+   "kind": "bars",
+   "req": [
+    1335
+   ],
+   "measures": [
+    {
+     "name": "Dias",
+     "fn": "avg",
+     "f": "days"
+    }
+   ],
+   "rowFilter": "exameFila",
+   "unit": " d"
+  },
+  {
+   "id": "perm-especialidade",
+   "dash": "agenda",
+   "title": "Média de permanência por especialidades",
+   "source": "fila",
+   "groupBy": [
+    "specialty"
+   ],
+   "kind": "bars",
+   "req": [
+    1336
+   ],
+   "measures": [
+    {
+     "name": "Dias",
+     "fn": "avg",
+     "f": "days"
+    }
+   ],
+   "unit": " d"
+  },
+  {
+   "id": "perm-exames",
+   "dash": "agenda",
+   "title": "Média de permanência por exames",
+   "source": "fila",
+   "groupBy": [
+    "procedure"
+   ],
+   "kind": "bars",
+   "req": [
+    1337
+   ],
+   "measures": [
+    {
+     "name": "Dias",
+     "fn": "avg",
+     "f": "days"
+    }
+   ],
+   "rowFilter": "exameFila",
+   "unit": " d"
+  },
+  {
+   "id": "perm-prioridade",
+   "dash": "agenda",
+   "title": "Média de permanência por prioridade",
+   "source": "fila",
+   "groupBy": [
+    "priority"
+   ],
+   "kind": "columns",
+   "req": [
+    1338
+   ],
+   "measures": [
+    {
+     "name": "Dias",
+     "fn": "avg",
+     "f": "days"
+    }
+   ],
+   "unit": " d"
+  },
+  {
+   "id": "perm-sexo",
+   "dash": "agenda",
+   "title": "Média de permanência por sexo do usuário",
+   "source": "fila",
+   "groupBy": [
+    "sex"
+   ],
+   "kind": "pie",
+   "req": [
+    1339
+   ],
+   "measures": [
+    {
+     "name": "Dias",
+     "fn": "avg",
+     "f": "days"
+    }
+   ],
+   "unit": " d"
+  },
+  {
+   "id": "mov-especialidade",
+   "dash": "agenda",
+   "title": "Movimentações conforme especialidades",
+   "source": "mov",
+   "groupBy": [
+    "specialty"
+   ],
+   "kind": "bars",
+   "req": [
+    1341
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ]
+  },
+  {
+   "id": "mov-exames",
+   "dash": "agenda",
+   "title": "Movimentações conforme os exames solicitados",
+   "source": "mov",
+   "groupBy": [
+    "procedure"
+   ],
+   "kind": "bars",
+   "req": [
+    1342
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "rowFilter": "exame"
+  },
+  {
+   "id": "mov-ym",
+   "dash": "agenda",
+   "title": "Movimentações por anos e meses conforme as datas das movimentações",
+   "source": "mov",
+   "groupBy": [
+    "ym"
+   ],
+   "kind": "line",
+   "req": [
+    1343
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ]
+  },
+  {
+   "id": "mov-origem",
+   "dash": "agenda",
+   "title": "Movimentações por unidade de origem",
+   "source": "mov",
+   "groupBy": [
+    "origin"
+   ],
+   "kind": "bars",
+   "req": [
+    1344
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ]
+  },
+  {
+   "id": "mov-operador",
+   "dash": "agenda",
+   "title": "Movimentações realizadas pelos operadores",
+   "source": "mov",
+   "groupBy": [
+    "operator"
+   ],
+   "kind": "bars",
+   "req": [
+    1345
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ]
+  },
+  {
+   "id": "mov-semana",
+   "dash": "agenda",
+   "title": "Movimentações realizadas por dia da semana",
+   "source": "mov",
+   "groupBy": [
+    "weekday"
+   ],
+   "kind": "columns",
+   "req": [
+    1346
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ]
+  },
+  {
+   "id": "fila-prioridade",
+   "dash": "agenda",
+   "title": "Prioridades das solicitações",
+   "source": "fila",
+   "groupBy": [
+    "priority"
+   ],
+   "kind": "columns",
+   "req": [
+    1347
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "rowFilter": "aberta"
+  },
+  {
+   "id": "ag-exames-ym",
+   "dash": "agenda",
+   "title": "Quantidade de exames agendados por anos e meses",
+   "source": "agend",
+   "groupBy": [
+    "ym"
+   ],
+   "kind": "line",
+   "req": [
+    1348
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "rowFilter": "exameValido"
+  },
+  {
+   "id": "mov-situacao",
+   "dash": "agenda",
+   "title": "Quantidade de registros conforme movimentação das etapas",
+   "source": "mov",
+   "groupBy": [
+    "situation"
+   ],
+   "kind": "bars",
+   "req": [
+    1349
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ]
+  },
+  {
+   "id": "fila-ym-situacao",
+   "dash": "agenda",
+   "title": "Quantidade de usuários na lista conforme a data da solicitação e situação atual (ano x mês)",
+   "source": "fila",
+   "groupBy": [
+    "ym",
+    "situation"
+   ],
+   "kind": "columns",
+   "req": [
+    1351
+   ],
+   "measures": [
+    {
+     "name": "Usuários distintos",
+     "fn": "distinct"
+    }
+   ],
+   "top": 24,
+   "drill": [
+    "specialty",
+    "priority",
+    "origin"
+   ]
+  },
+  {
+   "id": "fila-exame-situacao",
+   "dash": "agenda",
+   "title": "Situação dos exames cadastrados na lista",
+   "source": "fila",
+   "groupBy": [
+    "situation"
+   ],
+   "kind": "pie",
+   "req": [
+    1352
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "rowFilter": "exameFila"
+  },
+  {
+   "id": "fin-situacao",
+   "dash": "financeiro",
+   "title": "Solicitações por situação",
+   "source": "fila",
+   "groupBy": [
+    "situation"
+   ],
+   "kind": "pie",
+   "req": [
+    1482
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ]
+  },
+  {
+   "id": "fin-consultas-ano",
+   "dash": "financeiro",
+   "title": "Total de agendamentos de consultas por ano",
+   "source": "agend",
+   "groupBy": [
+    "year"
+   ],
+   "kind": "columns",
+   "req": [
+    1483
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "rowFilter": "consultaValida"
+  },
+  {
+   "id": "fin-esp",
+   "dash": "financeiro",
+   "title": "Total de agendamentos por especialidades (quantidades e valores)",
+   "source": "agend",
+   "groupBy": [
+    "specialty"
+   ],
+   "kind": "bars",
+   "req": [
+    1484
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    },
+    {
+     "name": "Valor (R$)",
+     "fn": "sum",
+     "f": "value"
+    }
+   ],
+   "rowFilter": "valido"
+  },
+  {
+   "id": "fin-prof",
+   "dash": "financeiro",
+   "title": "Total de agendamentos por profissionais (quantidades e valores)",
+   "source": "agend",
+   "groupBy": [
+    "professional"
+   ],
+   "kind": "bars",
+   "req": [
+    1485
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    },
+    {
+     "name": "Valor (R$)",
+     "fn": "sum",
+     "f": "value"
+    }
+   ],
+   "rowFilter": "valido"
+  },
+  {
+   "id": "fin-exames-ano",
+   "dash": "financeiro",
+   "title": "Total de exames agendados por ano",
+   "source": "agend",
+   "groupBy": [
+    "year"
+   ],
+   "kind": "columns",
+   "req": [
+    1486
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "rowFilter": "exameValido"
+  },
+  {
+   "id": "fin-exames-aguardando",
+   "dash": "financeiro",
+   "title": "Total de exames aguardando atendimento",
+   "source": "fila",
+   "groupBy": [],
+   "kind": "value",
+   "req": [
+    1487
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "rowFilter": "exameAberta"
+  },
+  {
+   "id": "fin-exames-lista-ym",
+   "dash": "financeiro",
+   "title": "Total de exames na lista conforme a data da solicitação e situação atual",
+   "source": "fila",
+   "groupBy": [
+    "ym",
+    "situation"
+   ],
+   "kind": "columns",
+   "req": [
+    1488
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "rowFilter": "exameFila",
+   "top": 24
+  },
+  {
+   "id": "fin-usuarios-aguardando",
+   "dash": "financeiro",
+   "title": "Total de usuários aguardando atendimento",
+   "source": "fila",
+   "groupBy": [],
+   "kind": "value",
+   "req": [
+    1489
+   ],
+   "measures": [
+    {
+     "name": "Usuários distintos",
+     "fn": "distinct"
+    }
+   ],
+   "rowFilter": "aberta"
+  },
+  {
+   "id": "fin-total-ano-valor",
+   "dash": "financeiro",
+   "title": "Total por ano (financeiro)",
+   "source": "agend",
+   "groupBy": [
+    "year"
+   ],
+   "kind": "columns",
+   "req": [
+    1490
+   ],
+   "measures": [
+    {
+     "name": "Valor (R$)",
+     "fn": "sum",
+     "f": "value"
+    }
+   ],
+   "rowFilter": "valido"
+  },
+  {
+   "id": "fin-total-ano-qtd",
+   "dash": "financeiro",
+   "title": "Total por ano (quantidade)",
+   "source": "agend",
+   "groupBy": [
+    "year"
+   ],
+   "kind": "columns",
+   "req": [
+    1491
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "rowFilter": "valido"
+  },
+  {
+   "id": "fin-valor-consultas-ano",
+   "dash": "financeiro",
+   "title": "Valor total dos agendamentos de consultas por ano",
+   "source": "agend",
+   "groupBy": [
+    "year"
+   ],
+   "kind": "columns",
+   "req": [
+    1492
+   ],
+   "measures": [
+    {
+     "name": "Valor (R$)",
+     "fn": "sum",
+     "f": "value"
+    }
+   ],
+   "rowFilter": "consultaValida"
+  },
+  {
+   "id": "fin-valor-exames-ano",
+   "dash": "financeiro",
+   "title": "Valor total dos exames agendados por ano",
+   "source": "agend",
+   "groupBy": [
+    "year"
+   ],
+   "kind": "columns",
+   "req": [
+    1493
+   ],
+   "measures": [
+    {
+     "name": "Valor (R$)",
+     "fn": "sum",
+     "f": "value"
+    }
+   ],
+   "rowFilter": "exameValido"
+  },
+  {
+   "id": "fin-valor-exames-ym",
+   "dash": "financeiro",
+   "title": "Valores dos exames agendados por anos e meses",
+   "source": "agend",
+   "groupBy": [
+    "ym"
+   ],
+   "kind": "line",
+   "req": [
+    1495
+   ],
+   "measures": [
+    {
+     "name": "Valor (R$)",
+     "fn": "sum",
+     "f": "value"
+    }
+   ],
+   "rowFilter": "exameValido"
+  },
+  {
+   "id": "fin-ym-valor",
+   "dash": "financeiro",
+   "title": "Agendamentos por anos e meses (financeiro)",
+   "source": "agend",
+   "groupBy": [
+    "ym"
+   ],
+   "kind": "line",
+   "req": [
+    1323
+   ],
+   "measures": [
+    {
+     "name": "Valor (R$)",
+     "fn": "sum",
+     "f": "value"
+    }
+   ],
+   "rowFilter": "valido"
+  },
+  {
+   "id": "abs-fora-basica",
+   "dash": "absenteismo",
+   "title": "Absenteísmo de consultas exceto na rede básica de saúde",
+   "source": "agend",
+   "groupBy": [
+    "unit"
+   ],
+   "kind": "bars",
+   "req": [
+    1467
+   ],
+   "measures": [
+    {
+     "name": "% de faltas",
+     "fn": "pct",
+     "flag": "absent",
+     "base": "base"
+    }
+   ],
+   "rowFilter": "foraBasica"
+  },
+  {
+   "id": "abs-tipo-unidade",
+   "dash": "absenteismo",
+   "title": "Absenteísmo de consultas por tipo de unidade de saúde",
+   "source": "agend",
+   "groupBy": [
+    "unitType"
+   ],
+   "kind": "columns",
+   "req": [
+    1468
+   ],
+   "measures": [
+    {
+     "name": "% de faltas",
+     "fn": "pct",
+     "flag": "absent",
+     "base": "base"
+    }
+   ],
+   "rowFilter": "consultaBase"
+  },
+  {
+   "id": "abs-geral",
+   "dash": "absenteismo",
+   "title": "Absenteísmo de consultas (visão geral)",
+   "source": "agend",
+   "groupBy": [],
+   "kind": "value",
+   "req": [
+    1469
+   ],
+   "measures": [
+    {
+     "name": "% de faltas",
+     "fn": "pct",
+     "flag": "absent",
+     "base": "base"
+    }
+   ],
+   "rowFilter": "consultaBase"
+  },
+  {
+   "id": "abs-especialidade",
+   "dash": "absenteismo",
+   "title": "Percentual de absenteísmo por especialidades dos atendimentos",
+   "source": "agend",
+   "groupBy": [
+    "specialty"
+   ],
+   "kind": "bars",
+   "req": [
+    1473
+   ],
+   "measures": [
+    {
+     "name": "% de faltas",
+     "fn": "pct",
+     "flag": "absent",
+     "base": "base"
+    }
+   ],
+   "rowFilter": "consultaBase"
+  },
+  {
+   "id": "abs-exames",
+   "dash": "absenteismo",
+   "title": "Percentual de absenteísmo por exames",
+   "source": "agend",
+   "groupBy": [
+    "procedure"
+   ],
+   "kind": "bars",
+   "req": [
+    1474
+   ],
+   "measures": [
+    {
+     "name": "% de faltas",
+     "fn": "pct",
+     "flag": "absent",
+     "base": "base"
+    }
+   ],
+   "rowFilter": "exameBase"
+  },
+  {
+   "id": "abs-grupo-exames",
+   "dash": "absenteismo",
+   "title": "Percentual de absenteísmo por grupos dos exames",
+   "source": "agend",
+   "groupBy": [
+    "procGroup"
+   ],
+   "kind": "bars",
+   "req": [
+    1475
+   ],
+   "measures": [
+    {
+     "name": "% de faltas",
+     "fn": "pct",
+     "flag": "absent",
+     "base": "base"
+    }
+   ],
+   "rowFilter": "exameBase"
+  },
+  {
+   "id": "abs-unidade",
+   "dash": "absenteismo",
+   "title": "Percentual de absenteísmo por unidades de saúde de atendimento",
+   "source": "agend",
+   "groupBy": [
+    "unit"
+   ],
+   "kind": "bars",
+   "req": [
+    1476
+   ],
+   "measures": [
+    {
+     "name": "% de faltas",
+     "fn": "pct",
+     "flag": "absent",
+     "base": "base"
+    }
+   ],
+   "rowFilter": "base"
+  },
+  {
+   "id": "abs-consultas-ym",
+   "dash": "absenteismo",
+   "title": "Percentual do absenteísmo de consultas por anos e meses",
+   "source": "agend",
+   "groupBy": [
+    "ym"
+   ],
+   "kind": "line",
+   "req": [
+    1477
+   ],
+   "measures": [
+    {
+     "name": "% de faltas",
+     "fn": "pct",
+     "flag": "absent",
+     "base": "base"
+    }
+   ],
+   "rowFilter": "consultaBase"
+  },
+  {
+   "id": "abs-exames-ym",
+   "dash": "absenteismo",
+   "title": "Percentual do absenteísmo de exames por anos e meses",
+   "source": "agend",
+   "groupBy": [
+    "ym"
+   ],
+   "kind": "line",
+   "req": [
+    1478
+   ],
+   "measures": [
+    {
+     "name": "% de faltas",
+     "fn": "pct",
+     "flag": "absent",
+     "base": "base"
+    }
+   ],
+   "rowFilter": "exameBase"
+  },
+  {
+   "id": "abs-situacao",
+   "dash": "absenteismo",
+   "title": "Situação do agendamento x absenteísmo",
+   "source": "agend",
+   "groupBy": [
+    "status"
+   ],
+   "kind": "pie",
+   "req": [
+    1479
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "rowFilter": "valido"
+  },
+  {
+   "id": "cli-prazo",
+   "dash": "clinicos",
+   "title": "Atendimentos conforme o prazo da classificação",
+   "source": "atend",
+   "groupBy": [
+    "prazo"
+   ],
+   "kind": "pie",
+   "req": [
+    1434
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ]
+  },
+  {
+   "id": "cli-ym",
+   "dash": "clinicos",
+   "title": "Atendimentos por anos x meses",
+   "source": "atend",
+   "groupBy": [
+    "ym"
+   ],
+   "kind": "line",
+   "req": [
+    1435
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ]
+  },
+  {
+   "id": "cli-risco-prazo",
+   "dash": "clinicos",
+   "title": "Atendimentos por classificação e atendimento no prazo classificado",
+   "source": "atend",
+   "groupBy": [
+    "risk",
+    "prazo"
+   ],
+   "kind": "columns",
+   "req": [
+    1436
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "top": 20
+  },
+  {
+   "id": "cli-prof-risco",
+   "dash": "clinicos",
+   "title": "Atendimentos por profissionais conforme classificação de risco",
+   "source": "atend",
+   "groupBy": [
+    "professional",
+    "risk"
+   ],
+   "kind": "bars",
+   "req": [
+    1437
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "top": 15
+  },
+  {
+   "id": "cli-unidade-risco",
+   "dash": "clinicos",
+   "title": "Atendimentos por unidade de atendimento conforme classificação de risco",
+   "source": "atend",
+   "groupBy": [
+    "unit",
+    "risk"
+   ],
+   "kind": "bars",
+   "req": [
+    1438
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "top": 15
+  },
+  {
+   "id": "cli-esp-ano",
+   "dash": "clinicos",
+   "title": "Especialidades que realizam atendimentos por ano",
+   "source": "atend",
+   "groupBy": [
+    "specialty",
+    "year"
+   ],
+   "kind": "bars",
+   "req": [
+    1440
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "top": 15
+  },
+  {
+   "id": "cli-odonto-ym",
+   "dash": "clinicos",
+   "title": "Procedimentos odontológicos por anos e meses",
+   "source": "atend",
+   "groupBy": [
+    "ym"
+   ],
+   "kind": "line",
+   "req": [
+    1449,
+    1390
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "rowFilter": "odonto"
+  },
+  {
+   "id": "cli-odonto-faixa",
+   "dash": "clinicos",
+   "title": "Procedimentos odontológicos realizados por faixa etária e sexo do usuário",
+   "source": "atend",
+   "groupBy": [
+    "ageSex"
+   ],
+   "kind": "columns",
+   "req": [
+    1450
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "rowFilter": "odonto",
+   "top": 20
+  },
+  {
+   "id": "cli-odonto-prof",
+   "dash": "clinicos",
+   "title": "Profissionais por procedimentos odontológicos realizados",
+   "source": "atend",
+   "groupBy": [
+    "professional"
+   ],
+   "kind": "bars",
+   "req": [
+    1457
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "rowFilter": "odonto"
+  },
+  {
+   "id": "cli-proc",
+   "dash": "clinicos",
+   "title": "Procedimentos realizados",
+   "source": "atend",
+   "groupBy": [
+    "procedure"
+   ],
+   "kind": "bars",
+   "req": [
+    1451
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ]
+  },
+  {
+   "id": "cli-proc-ano",
+   "dash": "clinicos",
+   "title": "Procedimentos realizados por ano",
+   "source": "atend",
+   "groupBy": [
+    "year"
+   ],
+   "kind": "columns",
+   "req": [
+    1452
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ]
+  },
+  {
+   "id": "cli-proc-ym",
+   "dash": "clinicos",
+   "title": "Procedimentos realizados por anos e meses",
+   "source": "atend",
+   "groupBy": [
+    "ym"
+   ],
+   "kind": "line",
+   "req": [
+    1453
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ]
+  },
+  {
+   "id": "cli-proc-cbo",
+   "dash": "clinicos",
+   "title": "Procedimentos realizados por CBOS",
+   "source": "atend",
+   "groupBy": [
+    "cbo"
+   ],
+   "kind": "bars",
+   "req": [
+    1454
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ]
+  },
+  {
+   "id": "cli-proc-unidade",
+   "dash": "clinicos",
+   "title": "Procedimentos realizados por unidade de atendimento",
+   "source": "atend",
+   "groupBy": [
+    "unit"
+   ],
+   "kind": "bars",
+   "req": [
+    1456
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ]
+  },
+  {
+   "id": "cli-prof-ano",
+   "dash": "clinicos",
+   "title": "Profissionais que realizam atendimentos por ano",
+   "source": "atend",
+   "groupBy": [
+    "professional",
+    "year"
+   ],
+   "kind": "bars",
+   "req": [
+    1458
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "top": 15
+  },
+  {
+   "id": "cli-total",
+   "dash": "clinicos",
+   "title": "Total de atendimentos",
+   "source": "atend",
+   "groupBy": [],
+   "kind": "value",
+   "req": [
+    1461
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ]
+  },
+  {
+   "id": "cli-esp",
+   "dash": "clinicos",
+   "title": "Total de atendimentos por especialidade do profissional",
+   "source": "atend",
+   "groupBy": [
+    "specialty"
+   ],
+   "kind": "bars",
+   "req": [
+    1462
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ]
+  },
+  {
+   "id": "cli-risco",
+   "dash": "clinicos",
+   "title": "Total de atendimentos por nível da classificação de riscos",
+   "source": "atend",
+   "groupBy": [
+    "risk"
+   ],
+   "kind": "columns",
+   "req": [
+    1463
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ]
+  },
+  {
+   "id": "cli-prof",
+   "dash": "clinicos",
+   "title": "Total de atendimentos por profissional de atendimento",
+   "source": "atend",
+   "groupBy": [
+    "professional"
+   ],
+   "kind": "bars",
+   "req": [
+    1464
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ]
+  },
+  {
+   "id": "cli-turno-prazo",
+   "dash": "clinicos",
+   "title": "Total de atendimentos por turno de atendimento e atendimento no tempo classificado",
+   "source": "atend",
+   "groupBy": [
+    "shift",
+    "prazo"
+   ],
+   "kind": "columns",
+   "req": [
+    1465
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "top": 12
+  },
+  {
+   "id": "cli-unidade",
+   "dash": "clinicos",
+   "title": "Total de atendimentos por unidade de saúde de atendimento",
+   "source": "atend",
+   "groupBy": [
+    "unit"
+   ],
+   "kind": "bars",
+   "req": [
+    1389
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ]
+  },
+  {
+   "id": "far-ent-ym",
+   "dash": "farmacia",
+   "title": "Quantidade de insumos das entradas de insumos por anos e meses",
+   "source": "entrada",
+   "groupBy": [
+    "ym"
+   ],
+   "kind": "line",
+   "req": [
+    1400
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "sum",
+     "f": "qty"
+    }
+   ]
+  },
+  {
+   "id": "far-ent-itens",
+   "dash": "farmacia",
+   "title": "Principais insumos movimentados nas entradas de insumos",
+   "source": "entrada",
+   "groupBy": [
+    "item"
+   ],
+   "kind": "bars",
+   "req": [
+    1401,
+    1405
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "sum",
+     "f": "qty"
+    }
+   ]
+  },
+  {
+   "id": "far-ent-unidade",
+   "dash": "farmacia",
+   "title": "Principais movimentações de entradas de insumos por unidades de atendimento",
+   "source": "entrada",
+   "groupBy": [
+    "unit"
+   ],
+   "kind": "bars",
+   "req": [
+    1402
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ]
+  },
+  {
+   "id": "far-ent-valor",
+   "dash": "farmacia",
+   "title": "Insumos movimentados nas entradas por valor financeiro",
+   "source": "entrada",
+   "groupBy": [
+    "item"
+   ],
+   "kind": "bars",
+   "req": [
+    1404
+   ],
+   "measures": [
+    {
+     "name": "Valor (R$)",
+     "fn": "sum",
+     "f": "value"
+    }
+   ]
+  },
+  {
+   "id": "far-sai-ym",
+   "dash": "farmacia",
+   "title": "Quantidade de insumos das saídas de insumos por anos e meses",
+   "source": "saida",
+   "groupBy": [
+    "ym"
+   ],
+   "kind": "line",
+   "req": [
+    1406,
+    1409
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "sum",
+     "f": "qty"
+    }
+   ]
+  },
+  {
+   "id": "far-sai-tipo",
+   "dash": "farmacia",
+   "title": "Insumos dispensados por tipo de saída e operação de saída",
+   "source": "saida",
+   "groupBy": [
+    "reason"
+   ],
+   "kind": "pie",
+   "req": [
+    1407
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "sum",
+     "f": "qty"
+    }
+   ]
+  },
+  {
+   "id": "far-sai-unidade",
+   "dash": "farmacia",
+   "title": "Insumos dispensados por unidade de atendimento",
+   "source": "saida",
+   "groupBy": [
+    "unit"
+   ],
+   "kind": "bars",
+   "req": [
+    1410
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "sum",
+     "f": "qty"
+    }
+   ]
+  },
+  {
+   "id": "far-sai-grupo",
+   "dash": "farmacia",
+   "title": "Insumos dispensados por grupo do insumo",
+   "source": "saida",
+   "groupBy": [
+    "group"
+   ],
+   "kind": "bars",
+   "req": [
+    1411
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "sum",
+     "f": "qty"
+    }
+   ]
+  },
+  {
+   "id": "far-usuarios",
+   "dash": "farmacia",
+   "title": "Quantidade total de usuários atendidos",
+   "source": "saida",
+   "groupBy": [],
+   "kind": "value",
+   "req": [
+    1412
+   ],
+   "measures": [
+    {
+     "name": "Usuários distintos",
+     "fn": "distinct"
+    }
+   ]
+  },
+  {
+   "id": "far-qtd",
+   "dash": "farmacia",
+   "title": "Quantidade total de insumos dispensados",
+   "source": "saida",
+   "groupBy": [],
+   "kind": "value",
+   "req": [
+    1413
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "sum",
+     "f": "qty"
+    }
+   ]
+  },
+  {
+   "id": "far-valor",
+   "dash": "farmacia",
+   "title": "Valor total dos insumos dispensados",
+   "source": "saida",
+   "groupBy": [],
+   "kind": "value",
+   "req": [
+    1414
+   ],
+   "measures": [
+    {
+     "name": "Valor (R$)",
+     "fn": "sum",
+     "f": "value"
+    }
+   ],
+   "unit": ""
+  },
+  {
+   "id": "far-usuarios-mes",
+   "dash": "farmacia",
+   "title": "Quantidade de usuários atendidos (média mensal)",
+   "source": "saida",
+   "groupBy": [],
+   "kind": "value",
+   "req": [
+    1415
+   ],
+   "measures": [
+    {
+     "name": "Média mensal",
+     "fn": "perMonth",
+     "f": "one"
+    }
+   ],
+   "note": "Média = registros de dispensação do período ÷ meses do período (aproximação por dispensação)."
+  },
+  {
+   "id": "far-qtd-mes",
+   "dash": "farmacia",
+   "title": "Quantidade dos insumos dispensados (média mensal)",
+   "source": "saida",
+   "groupBy": [],
+   "kind": "value",
+   "req": [
+    1416
+   ],
+   "measures": [
+    {
+     "name": "Média mensal",
+     "fn": "perMonth",
+     "f": "qty"
+    }
+   ]
+  },
+  {
+   "id": "far-valor-mes",
+   "dash": "farmacia",
+   "title": "Valor dos insumos dispensados (média mensal)",
+   "source": "saida",
+   "groupBy": [],
+   "kind": "value",
+   "req": [
+    1417
+   ],
+   "measures": [
+    {
+     "name": "Média mensal (R$)",
+     "fn": "perMonth",
+     "f": "value"
+    }
+   ]
+  },
+  {
+   "id": "far-usuarios-dia",
+   "dash": "farmacia",
+   "title": "Quantidade de usuários atendidos (média diária)",
+   "source": "saida",
+   "groupBy": [],
+   "kind": "value",
+   "req": [
+    1418
+   ],
+   "measures": [
+    {
+     "name": "Média diária",
+     "fn": "perDay",
+     "f": "one"
+    }
+   ],
+   "note": "Média = registros de dispensação do período ÷ dias do período (aproximação por dispensação)."
+  },
+  {
+   "id": "far-qtd-dia",
+   "dash": "farmacia",
+   "title": "Quantidade dos insumos dispensados (média diária)",
+   "source": "saida",
+   "groupBy": [],
+   "kind": "value",
+   "req": [
+    1419
+   ],
+   "measures": [
+    {
+     "name": "Média diária",
+     "fn": "perDay",
+     "f": "qty"
+    }
+   ]
+  },
+  {
+   "id": "far-valor-dia",
+   "dash": "farmacia",
+   "title": "Valor dos insumos dispensados (média diária)",
+   "source": "saida",
+   "groupBy": [],
+   "kind": "value",
+   "req": [
+    1420
+   ],
+   "measures": [
+    {
+     "name": "Média diária (R$)",
+     "fn": "perDay",
+     "f": "value"
+    }
+   ]
+  },
+  {
+   "id": "far-estoque",
+   "dash": "farmacia",
+   "title": "Quantidade de insumos em estoque",
+   "source": "lotes",
+   "groupBy": [],
+   "kind": "value",
+   "req": [
+    1421
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "sum",
+     "f": "qty"
+    }
+   ],
+   "noPeriod": true,
+   "rowFilter": "inStock"
+  },
+  {
+   "id": "far-avencer",
+   "dash": "farmacia",
+   "title": "Quantidade de insumos a vencer (próximos 90 dias)",
+   "source": "lotes",
+   "groupBy": [],
+   "kind": "value",
+   "req": [
+    1422
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "sum",
+     "f": "qty"
+    }
+   ],
+   "noPeriod": true,
+   "rowFilter": "expiring90"
+  },
+  {
+   "id": "far-unid-estoque",
+   "dash": "farmacia",
+   "title": "Unidades de saúde com maiores quantidades em estoque",
+   "source": "lotes",
+   "groupBy": [
+    "unit"
+   ],
+   "kind": "bars",
+   "req": [
+    1424
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "sum",
+     "f": "qty"
+    }
+   ],
+   "noPeriod": true,
+   "rowFilter": "inStock"
+  },
+  {
+   "id": "far-unid-avencer",
+   "dash": "farmacia",
+   "title": "Unidades de saúde com maiores quantidades a vencer (em 90 dias)",
+   "source": "lotes",
+   "groupBy": [
+    "unit"
+   ],
+   "kind": "bars",
+   "req": [
+    1425
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "sum",
+     "f": "qty"
+    }
+   ],
+   "noPeriod": true,
+   "rowFilter": "expiring90"
+  },
+  {
+   "id": "far-vencidos-valor",
+   "dash": "farmacia",
+   "title": "Valor total dos insumos vencidos com saldo em estoque",
+   "source": "lotes",
+   "groupBy": [],
+   "kind": "value",
+   "req": [
+    1423
+   ],
+   "measures": [
+    {
+     "name": "Valor (R$)",
+     "fn": "sum",
+     "f": "value"
+    }
+   ],
+   "noPeriod": true,
+   "rowFilter": "expired"
+  },
+  {
+   "id": "far-unid-vencidos",
+   "dash": "farmacia",
+   "title": "Unidades de saúde com maiores insumos vencidos em estoque",
+   "source": "lotes",
+   "groupBy": [
+    "unit"
+   ],
+   "kind": "bars",
+   "req": [
+    1426
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "sum",
+     "f": "qty"
+    }
+   ],
+   "noPeriod": true,
+   "rowFilter": "expired"
+  },
+  {
+   "id": "vac-ym",
+   "dash": "vacinas",
+   "title": "Vacinas registradas por anos e meses",
+   "source": "vac",
+   "groupBy": [
+    "ym"
+   ],
+   "kind": "line",
+   "req": [
+    1367
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ]
+  },
+  {
+   "id": "vac-total",
+   "dash": "vacinas",
+   "title": "Total de vacinas registradas",
+   "source": "vac",
+   "groupBy": [],
+   "kind": "value",
+   "req": [
+    1368
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ]
+  },
+  {
+   "id": "vac-unidade",
+   "dash": "vacinas",
+   "title": "Total de vacinas aplicadas por unidade de saúde de atendimento",
+   "source": "vac",
+   "groupBy": [
+    "unit"
+   ],
+   "kind": "bars",
+   "req": [
+    1370
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ]
+  },
+  {
+   "id": "vac-tipo",
+   "dash": "vacinas",
+   "title": "Total de vacinas aplicadas por tipo de vacinas",
+   "source": "vac",
+   "groupBy": [
+    "vaccine"
+   ],
+   "kind": "bars",
+   "req": [
+    1371
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ]
+  },
+  {
+   "id": "vac-sexo",
+   "dash": "vacinas",
+   "title": "Vacinas por sexo do usuário",
+   "source": "vac",
+   "groupBy": [
+    "sex"
+   ],
+   "kind": "pie",
+   "req": [
+    1372
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ]
+  },
+  {
+   "id": "vac-gestantes",
+   "dash": "vacinas",
+   "title": "Vacinas em gestantes",
+   "source": "vac",
+   "groupBy": [],
+   "kind": "value",
+   "req": [
+    1373
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "rowFilter": "gestante"
+  },
+  {
+   "id": "vac-puerperas",
+   "dash": "vacinas",
+   "title": "Vacinas em puérperas",
+   "source": "vac",
+   "groupBy": [],
+   "kind": "value",
+   "req": [
+    1374
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "rowFilter": "puerpera"
+  },
+  {
+   "id": "vac-viajantes",
+   "dash": "vacinas",
+   "title": "Vacinas em viajantes",
+   "source": "vac",
+   "groupBy": [],
+   "kind": "value",
+   "req": [
+    1375
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "rowFilter": "viajante"
+  },
+  {
+   "id": "vac-grupo",
+   "dash": "vacinas",
+   "title": "Vacinas aplicadas por grupo de atendimento",
+   "source": "vac",
+   "groupBy": [
+    "group"
+   ],
+   "kind": "bars",
+   "req": [
+    1377
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ]
+  },
+  {
+   "id": "op-cadastros",
+   "dash": "operadores",
+   "title": "Cadastros de operadores",
+   "source": "operadores",
+   "groupBy": [
+    "role"
+   ],
+   "kind": "bars",
+   "req": [
+    1380
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "noPeriod": true
+  },
+  {
+   "id": "op-situacao",
+   "dash": "operadores",
+   "title": "Total de operadores por situação (Ativo e Inativo)",
+   "source": "operadores",
+   "groupBy": [
+    "situation"
+   ],
+   "kind": "pie",
+   "req": [
+    1381
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "noPeriod": true
+  },
+  {
+   "id": "op-acessos-mes",
+   "dash": "operadores",
+   "title": "Quantidade de acessos por mês (até os últimos 06 meses)",
+   "source": "acessos",
+   "groupBy": [
+    "ym"
+   ],
+   "kind": "line",
+   "req": [
+    1383
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "rowFilter": "success"
+  },
+  {
+   "id": "op-acessos-hora",
+   "dash": "operadores",
+   "title": "Quantidade de acessos por hora e mês (até os últimos 06 meses)",
+   "source": "acessos",
+   "groupBy": [
+    "ym",
+    "hour"
+   ],
+   "kind": "columns",
+   "req": [
+    1384
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "rowFilter": "success",
+   "top": 30
+  },
+  {
+   "id": "op-operadores-hora",
+   "dash": "operadores",
+   "title": "Quantidade de operadores que acessaram o sistema por hora e mês (até os últimos 06 meses)",
+   "source": "acessos",
+   "groupBy": [
+    "ym",
+    "hour"
+   ],
+   "kind": "columns",
+   "req": [
+    1385
+   ],
+   "measures": [
+    {
+     "name": "Usuários distintos",
+     "fn": "distinct"
+    }
+   ],
+   "rowFilter": "success",
+   "top": 30
+  },
+  {
+   "id": "pop-total",
+   "dash": "populacional",
+   "title": "Total de usuários cadastrados no sistema",
+   "source": "pacientes",
+   "groupBy": [],
+   "kind": "value",
+   "req": [
+    1509
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "noPeriod": true
+  },
+  {
+   "id": "pop-sexo",
+   "dash": "populacional",
+   "title": "Total de usuários cadastrados por sexo",
+   "source": "pacientes",
+   "groupBy": [
+    "sex"
+   ],
+   "kind": "pie",
+   "req": [
+    1510
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "noPeriod": true
+  },
+  {
+   "id": "pop-bairro",
+   "dash": "populacional",
+   "title": "Usuários cadastrados por bairros dos endereços",
+   "source": "pacientes",
+   "groupBy": [
+    "district"
+   ],
+   "kind": "bars",
+   "req": [
+    1511
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "noPeriod": true
+  },
+  {
+   "id": "pop-faixa-sexo",
+   "dash": "populacional",
+   "title": "Usuários cadastrados por faixa etária e sexo",
+   "source": "pacientes",
+   "groupBy": [
+    "ageSex"
+   ],
+   "kind": "columns",
+   "req": [
+    1512
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "noPeriod": true,
+   "top": 30
+  },
+  {
+   "id": "pop-dm",
+   "dash": "populacional",
+   "title": "Total de usuários cadastrados com diabetes mellitus",
+   "source": "pacientes",
+   "groupBy": [],
+   "kind": "value",
+   "req": [
+    1514
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "noPeriod": true,
+   "rowFilter": "diabetes",
+   "note": "Identificado pelo CID-10 (E10–E14) registrado nos atendimentos finalizados."
+  },
+  {
+   "id": "pop-dm-faixa",
+   "dash": "populacional",
+   "title": "Usuários cadastrados com diabetes mellitus por faixa etária",
+   "source": "pacientes",
+   "groupBy": [
+    "ageBand"
+   ],
+   "kind": "columns",
+   "req": [
+    1515,
+    1517
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "noPeriod": true,
+   "rowFilter": "diabetes",
+   "note": "Identificado pelo CID-10 (E10–E14) registrado nos atendimentos finalizados."
+  },
+  {
+   "id": "pop-has",
+   "dash": "populacional",
+   "title": "Total de usuários cadastrados com hipertensão",
+   "source": "pacientes",
+   "groupBy": [],
+   "kind": "value",
+   "req": [
+    1516
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "noPeriod": true,
+   "rowFilter": "hipertensao",
+   "note": "Identificado pelo CID-10 (I10–I15) registrado nos atendimentos finalizados."
+  },
+  {
+   "id": "pop-has-faixa",
+   "dash": "populacional",
+   "title": "Usuários cadastrados com hipertensão arterial por faixa etária",
+   "source": "pacientes",
+   "groupBy": [
+    "ageBand"
+   ],
+   "kind": "columns",
+   "req": [
+    1518
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "noPeriod": true,
+   "rowFilter": "hipertensao",
+   "note": "Identificado pelo CID-10 (I10–I15) registrado nos atendimentos finalizados."
+  },
+  {
+   "id": "pop-gest",
+   "dash": "populacional",
+   "title": "Total de gestantes cadastradas",
+   "source": "pacientes",
+   "groupBy": [],
+   "kind": "value",
+   "req": [
+    1519
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "noPeriod": true,
+   "rowFilter": "gestantePac",
+   "note": "Identificada pelo CID-10 (Z34, O00–O99) registrado nos atendimentos finalizados."
+  },
+  {
+   "id": "pop-gest-faixa",
+   "dash": "populacional",
+   "title": "Gestantes cadastradas por faixa etária",
+   "source": "pacientes",
+   "groupBy": [
+    "ageBand"
+   ],
+   "kind": "columns",
+   "req": [
+    1520
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "noPeriod": true,
+   "rowFilter": "gestantePac",
+   "note": "Identificada pelo CID-10 (Z34, O00–O99) registrado nos atendimentos finalizados."
+  },
+  {
+   "id": "ag-exames-unidade",
+   "dash": "agenda",
+   "title": "Exames agendados e autorizados por unidade de saúde de atendimento",
+   "source": "agend",
+   "groupBy": [
+    "unit"
+   ],
+   "kind": "bars",
+   "req": [
+    1328
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "rowFilter": "exameValido"
+  },
+  {
+   "id": "ag-exames-origem",
+   "dash": "agenda",
+   "title": "Exames agendamentos e autorizações por unidade de origem",
+   "source": "agend",
+   "groupBy": [
+    "origin"
+   ],
+   "kind": "bars",
+   "req": [
+    1329
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "rowFilter": "exameValido"
+  },
+  {
+   "id": "ag-exames-mais",
+   "dash": "agenda",
+   "title": "Exames mais agendados e autorizados",
+   "source": "agend",
+   "groupBy": [
+    "procedure"
+   ],
+   "kind": "bars",
+   "req": [
+    1333
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "rowFilter": "exameValido",
+   "top": 10
+  },
+  {
+   "id": "fin-exames-valores",
+   "dash": "financeiro",
+   "title": "Valores dos exames agendados e autorizados",
+   "source": "agend",
+   "groupBy": [
+    "procedure"
+   ],
+   "kind": "bars",
+   "req": [
+    1494
+   ],
+   "measures": [
+    {
+     "name": "Valor (R$)",
+     "fn": "sum",
+     "f": "value"
+    }
+   ],
+   "rowFilter": "exameValido",
+   "top": 10
+  },
+  {
+   "id": "ex-situacao",
+   "dash": "exames",
+   "title": "Situação dos exames dos usuários",
+   "source": "exames",
+   "groupBy": [
+    "situation"
+   ],
+   "kind": "pie",
+   "req": [
+    1356
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "note": "A data considerada é a da solicitação do exame; o resultado lançado marca o exame como realizado (a data do resultado não é registrada)."
+  },
+  {
+   "id": "ex-total",
+   "dash": "exames",
+   "title": "Total de exames realizados",
+   "source": "exames",
+   "groupBy": [],
+   "kind": "value",
+   "req": [
+    1360
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "rowFilter": "realizado",
+   "note": "A data considerada é a da solicitação do exame; o resultado lançado marca o exame como realizado (a data do resultado não é registrada)."
+  },
+  {
+   "id": "ex-usuarios",
+   "dash": "exames",
+   "title": "Total de usuários atendidos com exames realizados",
+   "source": "exames",
+   "groupBy": [],
+   "kind": "value",
+   "req": [
+    1358
+   ],
+   "measures": [
+    {
+     "name": "Usuários distintos",
+     "fn": "distinct"
+    }
+   ],
+   "rowFilter": "realizado",
+   "note": "A data considerada é a da solicitação do exame; o resultado lançado marca o exame como realizado (a data do resultado não é registrada)."
+  },
+  {
+   "id": "ex-lista",
+   "dash": "exames",
+   "title": "Exames realizados",
+   "source": "exames",
+   "groupBy": [
+    "procedure"
+   ],
+   "kind": "bars",
+   "req": [
+    1361
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "rowFilter": "realizado",
+   "note": "A data considerada é a da solicitação do exame; o resultado lançado marca o exame como realizado (a data do resultado não é registrada)."
+  },
+  {
+   "id": "ex-unidade",
+   "dash": "exames",
+   "title": "Exames realizados por unidade de atendimento",
+   "source": "exames",
+   "groupBy": [
+    "unit"
+   ],
+   "kind": "bars",
+   "req": [
+    1363
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "rowFilter": "realizado",
+   "note": "A data considerada é a da solicitação do exame; o resultado lançado marca o exame como realizado (a data do resultado não é registrada)."
+  },
+  {
+   "id": "ex-ym",
+   "dash": "exames",
+   "title": "Total de exames realizados por anos e meses",
+   "source": "exames",
+   "groupBy": [
+    "ym"
+   ],
+   "kind": "line",
+   "req": [
+    1359,
+    1364
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "rowFilter": "realizado",
+   "note": "A data considerada é a da solicitação do exame; o resultado lançado marca o exame como realizado (a data do resultado não é registrada)."
+  },
+  {
+   "id": "cli-esp-odonto",
+   "dash": "clinicos",
+   "title": "Especialidades por procedimentos odontológicos realizados",
+   "source": "atend",
+   "groupBy": [
+    "specialty"
+   ],
+   "kind": "bars",
+   "req": [
+    1439
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "rowFilter": "odonto"
+  },
+  {
+   "id": "cli-cpod",
+   "dash": "clinicos",
+   "title": "Índice CPOD médio por faixa etária",
+   "source": "odonto",
+   "groupBy": [
+    "ageBand"
+   ],
+   "kind": "columns",
+   "req": [
+    1442
+   ],
+   "measures": [
+    {
+     "name": "CPOD médio",
+     "fn": "avg",
+     "f": "cpod"
+    }
+   ],
+   "noPeriod": true,
+   "note": "CPOD = dentes cariados + perdidos (ausentes ou com extração indicada) + obturados, pela última situação diagnosticada em cada dente do odontograma."
+  },
+  {
+   "id": "cli-linha-materna",
+   "dash": "clinicos",
+   "title": "Linha de cuidado materna",
+   "source": "programas",
+   "groupBy": [
+    "situation"
+   ],
+   "kind": "pie",
+   "req": [
+    1443
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "rowFilter": "materna",
+   "note": "Inscrições nos programas com formulário de pré-natal (SISPRENATAL)."
+  },
+  {
+   "id": "cli-linha-crianca",
+   "dash": "clinicos",
+   "title": "Linha de cuidado criança",
+   "source": "programas",
+   "groupBy": [
+    "situation"
+   ],
+   "kind": "pie",
+   "req": [
+    1444
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "rowFilter": "crianca",
+   "note": "Inscrições nos programas com formulário de saúde da criança."
+  },
+  {
+   "id": "cli-linha-hiperdia",
+   "dash": "clinicos",
+   "title": "Linha de cuidado do hipertenso/diabético",
+   "source": "programas",
+   "groupBy": [
+    "situation"
+   ],
+   "kind": "pie",
+   "req": [
+    1446
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "rowFilter": "hiperdia",
+   "note": "Inscrições nos programas com formulário HIPERDIA."
+  },
+  {
+   "id": "far-ent-valores",
+   "dash": "farmacia",
+   "title": "Movimentações das entradas de insumos por quantidade e valores das operações",
+   "source": "entrada",
+   "groupBy": [
+    "ym"
+   ],
+   "kind": "line",
+   "req": [
+    1403
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "sum",
+     "f": "qty"
+    },
+    {
+     "name": "Valor (R$)",
+     "fn": "sum",
+     "f": "value"
+    }
+   ]
+  },
+  {
+   "id": "far-sai-resumo",
+   "dash": "farmacia",
+   "title": "Resumo geral das saídas de insumos",
+   "source": "saida",
+   "groupBy": [
+    "reason"
+   ],
+   "kind": "bars",
+   "req": [
+    1408
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "sum",
+     "f": "qty"
+    },
+    {
+     "name": "Valor (R$)",
+     "fn": "sum",
+     "f": "value"
+    },
+    {
+     "name": "Operações",
+     "fn": "count"
+    }
+   ]
+  },
+  {
+   "id": "op-situacao-papel",
+   "dash": "operadores",
+   "title": "Total de operadores por situação e perfil de acesso",
+   "source": "operadores",
+   "groupBy": [
+    "situation",
+    "role"
+   ],
+   "kind": "columns",
+   "req": [
+    1382
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "noPeriod": true
+  },
+  {
+   "id": "pop-familias-equipe",
+   "dash": "populacional",
+   "title": "Total de famílias cadastradas conforme as equipes de saúde",
+   "source": "familias",
+   "groupBy": [
+    "team"
+   ],
+   "kind": "bars",
+   "req": [
+    1513
+   ],
+   "measures": [
+    {
+     "name": "Quantidade",
+     "fn": "count"
+    }
+   ],
+   "noPeriod": true,
+   "note": "Família → domicílio → microárea → área → equipe da área (primeira equipe ativa por INE)."
+  },
+  {
+   "id": "fat-convenio",
+   "dash": "faturamento",
+   "title": "Faturamento de prestadores por convênio",
+   "source": "faturas",
+   "groupBy": [
+    "covenant"
+   ],
+   "kind": "bars",
+   "req": [
+    1470
+   ],
+   "measures": [
+    {
+     "name": "Valor (R$)",
+     "fn": "sum",
+     "f": "total"
+    }
+   ],
+   "rowFilter": "prestador",
+   "note": "Somente faturas de prestadores; o convênio e a fonte de recurso vêm do contrato da fatura."
+  },
+  {
+   "id": "fat-fonte",
+   "dash": "faturamento",
+   "title": "Faturamento de prestadores por fonte de recurso",
+   "source": "faturas",
+   "groupBy": [
+    "fund"
+   ],
+   "kind": "bars",
+   "req": [
+    1471
+   ],
+   "measures": [
+    {
+     "name": "Valor (R$)",
+     "fn": "sum",
+     "f": "total"
+    }
+   ],
+   "rowFilter": "prestador",
+   "note": "Somente faturas de prestadores; o convênio e a fonte de recurso vêm do contrato da fatura."
+  },
+  {
+   "id": "fat-competencia",
+   "dash": "faturamento",
+   "title": "Faturamento de prestador por competência",
+   "source": "faturas",
+   "groupBy": [
+    "competence"
+   ],
+   "kind": "columns",
+   "req": [
+    1472
+   ],
+   "measures": [
+    {
+     "name": "Valor (R$)",
+     "fn": "sum",
+     "f": "total"
+    }
+   ],
+   "rowFilter": "prestador",
+   "note": "Somente faturas de prestadores; o convênio e a fonte de recurso vêm do contrato da fatura."
+  }
+ ]
+}

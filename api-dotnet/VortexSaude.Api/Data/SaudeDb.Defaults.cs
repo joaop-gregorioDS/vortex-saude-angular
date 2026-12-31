@@ -13,7 +13,11 @@ public partial class SaudeDb
     {
         foreach (var entry in ChangeTracker.Entries().Where(e => e.State is EntityState.Added or EntityState.Modified))
         {
-            if (entry.Metadata.FindProperty("UpdatedAt") is not null) entry.Property("UpdatedAt").CurrentValue = Format.Now;
+            if (entry.Metadata.FindProperty("UpdatedAt") is null) continue;
+            var updated = entry.Property("UpdatedAt");
+            // um valor informado explicitamente é respeitado
+            var informed = entry.State == EntityState.Added ? (DateTime)updated.CurrentValue! != default : updated.IsModified;
+            if (!informed) updated.CurrentValue = Format.Now;
         }
         return base.SaveChangesAsync(cancellationToken);
     }
