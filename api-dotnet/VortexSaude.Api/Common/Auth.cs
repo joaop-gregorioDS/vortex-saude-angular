@@ -27,7 +27,10 @@ public static class Roles
 
 public sealed class Tokens(string secret)
 {
-    private readonly SymmetricSecurityKey _key = new(Encoding.UTF8.GetBytes(secret));
+    // o HMAC já completa chaves curtas com zeros; o preenchimento atende ao mínimo de 32 bytes da biblioteca sem mudar a assinatura
+    private readonly SymmetricSecurityKey _key = new(Pad(Encoding.UTF8.GetBytes(secret)));
+
+    private static byte[] Pad(byte[] key) { if (key.Length < 32) Array.Resize(ref key, 32); return key; }
     private readonly JsonWebTokenHandler _handler = new();
 
     public string Issue(AuthUser user) => _handler.CreateToken(new SecurityTokenDescriptor
