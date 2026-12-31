@@ -47,7 +47,7 @@ public static class Server
         app.UseCors();
 
         // Demonstração somente leitura: só consultas, login e as validações em tempo real.
-        string[] readOnlyPosts = ["/api/auth/login", "/api/agenda/validate", "/api/pacientes/verificar"];
+        string[] readOnlyPosts = ["/api/auth/login", "/api/auth/mfa", "/api/agenda/validate", "/api/pacientes/verificar"];
         app.Use(async (http, next) =>
         {
             var method = http.Request.Method;

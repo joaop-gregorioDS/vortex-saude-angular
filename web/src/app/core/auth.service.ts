@@ -2,7 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { Session, User } from './models';
+import { MfaChallenge, Session, User } from './models';
 
 const KEY = 'vortex.session';
 
@@ -22,8 +22,13 @@ export class AuthService {
     try { const raw = localStorage.getItem(KEY); return raw ? (JSON.parse(raw) as Session) : null; } catch { return null; }
   }
   has(module: string) { return this.modules().includes(module); }
-  async login(username: string, password: string) {
-    const s = await firstValueFrom(this.http.post<Session>('/api/auth/login', { username, password }));
+  /** Primeira etapa: confere a senha e devolve o desafio do segundo fator. */
+  login(username: string, password: string) {
+    return firstValueFrom(this.http.post<MfaChallenge>('/api/auth/login', { username, password }));
+  }
+  /** Segunda etapa: confere o código e abre a sessão. */
+  async verify(mfaToken: string, code: string) {
+    const s = await firstValueFrom(this.http.post<Session>('/api/auth/mfa', { mfaToken, code }));
     this.state.set(s); try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* armazenamento indisponível */ }
     return s;
   }

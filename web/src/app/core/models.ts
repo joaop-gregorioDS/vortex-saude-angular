@@ -1,4 +1,5 @@
 export interface User { id: string; name: string; role: string; unitId: string | null }
+export interface MfaChallenge { mfaRequired: boolean; mfaToken: string; demoCode: string }
 export interface Session { token: string; user: User; modules: string[] }
 export interface Unit { id: string; name: string; type: string }
 export interface Option { id: string; name: string }

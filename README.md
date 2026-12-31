@@ -57,6 +57,8 @@ cd web && npm install && npm start   # http://localhost:4200 (proxy /api → 333
 
 Para recarregar os dados de demonstração: `dotnet run --project api-dotnet/VortexSaude.Api -- seed`. Outra conexão: variável `ConnectionStrings__Saude`.
 
+O login tem duas etapas: senha e um código de 6 dígitos. O segundo fator é **simulado** (não há aplicativo autenticador): o código atual aparece na própria tela.
+
 Usuários de demonstração (senha `Demo@2026`): `admin`, `gestor`, `recepcao`, `regulador`, `farmaceutico`, `medico`.
 
 ## Publicação (Docker)

@@ -1,12 +1,10 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect } from '@playwright/test';
+import { login } from './session';
 
-const login = async (page: Page, user: string) => {
-  await page.goto('/login'); await page.getByLabel('Usuário').fill(user); await page.getByLabel('Senha').fill('Demo@2026'); await page.getByRole('button', { name: 'Entrar' }).click(); await expect(page).toHaveURL(/\/inicio/);
-};
 
 test('login: credenciais inválidas, perfis por módulo e saída', async ({ page }) => {
   await page.goto('/agenda'); await expect(page).toHaveURL(/\/login/);
-  await page.getByLabel('Usuário').fill('admin'); await page.getByLabel('Senha').fill('errada'); await page.getByRole('button', { name: 'Entrar' }).click(); await expect(page.getByRole('alert')).toContainText('inválidos');
+  await page.getByLabel('Usuário').fill('admin'); await page.getByLabel('Senha').fill('errada'); await page.getByRole('button', { name: 'Continuar' }).click(); await expect(page.getByRole('alert')).toContainText('inválidos');
   await login(page, 'recepcao'); const nav = page.getByRole('navigation', { name: 'Módulos' }); await expect(nav).toContainText('Agendamento'); await expect(nav).not.toContainText('Medicamentos'); await expect(nav).not.toContainText('Dashboards');
   await page.goto('/farmacia'); await expect(page).toHaveURL(/\/inicio/, { message: 'o guard de módulo redireciona quem não tem acesso' });
   await page.getByRole('button', { name: 'Sair' }).click(); await expect(page).toHaveURL(/\/login/);

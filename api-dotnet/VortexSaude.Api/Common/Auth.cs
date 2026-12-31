@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -40,14 +41,28 @@ public sealed class Tokens(string secret)
         SigningCredentials = new SigningCredentials(_key, SecurityAlgorithms.HmacSha256),
     });
 
-    public async Task<string?> UserIdAsync(string token)
+    /// <summary>Passe curto entre a senha e o código: não tem a claim "id", então não vale como sessão.</summary>
+    public string IssueChallenge(string userId) => _handler.CreateToken(new SecurityTokenDescriptor
+    {
+        Claims = new Dictionary<string, object> { ["mfa"] = userId },
+        Expires = DateTime.UtcNow.AddMinutes(5),
+        SigningCredentials = new SigningCredentials(_key, SecurityAlgorithms.HmacSha256),
+    });
+
+    public Task<string?> UserIdAsync(string token) => ClaimAsync(token, "id");
+    public Task<string?> ChallengeUserIdAsync(string token) => ClaimAsync(token, "mfa");
+
+    /// <summary>Segredo do autenticador simulado, derivado do segredo do servidor (nada a guardar no banco).</summary>
+    public byte[] MfaKey(string userId) => HMACSHA256.HashData(_key.Key, Encoding.UTF8.GetBytes("mfa:" + userId));
+
+    private async Task<string?> ClaimAsync(string token, string claim)
     {
         var result = await _handler.ValidateTokenAsync(token, new TokenValidationParameters
         {
             IssuerSigningKey = _key, ValidateIssuer = false, ValidateAudience = false, ClockSkew = TimeSpan.Zero,
             ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
         });
-        return result.IsValid && result.Claims.TryGetValue("id", out var id) ? id?.ToString() : null;
+        return result.IsValid && result.Claims.TryGetValue(claim, out var id) ? id?.ToString() : null;
     }
 }
 
